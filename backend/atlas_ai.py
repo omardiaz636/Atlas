@@ -1,0 +1,284 @@
+"""
+Atlas AI - Advanced AI Assistant with Memory & Emotional Awareness
+Phase 1 + 2: Core Chat, Memory System, and Emotional Awareness
+"""
+
+from pydantic import BaseModel, Field, ConfigDict
+from typing import List, Optional, Dict
+from datetime import datetime, timezone, timedelta
+from textblob import TextBlob
+from sentence_transformers import SentenceTransformer
+import numpy as np
+from motor.motor_asyncio import AsyncIOMotorClient
+import uuid
+
+# Load embedding model (lightweight)
+embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
+
+class EmotionalState(BaseModel):
+    """Detected emotional state from user message"""
+    sentiment: float  # -1.0 to 1.0
+    emotion: str  # happy, sad, tired, stressed, excited, neutral, etc.
+    confidence: float  # 0-100
+    context: str  # brief description
+
+class Memory(BaseModel):
+    """Memory stored by Atlas AI"""
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    content: str  # The actual memory
+    category: str  # fact, preference, habit, emotional_context
+    confidence: float = 50.0  # 0-100
+    emotional_weight: float = 0.0  # -1.0 to 1.0 (emotional significance)
+    repetition_count: int = 1
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    last_accessed: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    embedding: Optional[List[float]] = None  # Vector embedding for semantic search
+
+class AtlasMessage(BaseModel):
+    """Atlas AI conversation message"""
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    role: str  # "user" or "assistant"
+    content: str
+    emotional_state: Optional[EmotionalState] = None
+    referenced_memories: List[str] = []  # IDs of memories referenced
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class MemoryCreate(BaseModel):
+    content: str
+    category: str
+    confidence: Optional[float] = 50.0
+    emotional_weight: Optional[float] = 0.0
+
+class AtlasService:
+    """Service for Atlas AI functionality"""
+    
+    def __init__(self, db):
+        self.db = db
+        self.memories_collection = db.atlas_memories
+        self.messages_collection = db.atlas_messages
+    
+    def detect_emotion(self, text: str) -> EmotionalState:
+        """Detect emotional state from text using sentiment analysis"""
+        blob = TextBlob(text)
+        sentiment = blob.sentiment.polarity  # -1 to 1
+        
+        # Determine emotion based on sentiment and keywords
+        text_lower = text.lower()
+        
+        # Keyword-based emotion detection
+        emotions_keywords = {
+            'tired': ['tired', 'exhausted', 'sleepy', 'worn out', 'drained'],
+            'stressed': ['stressed', 'overwhelmed', 'anxious', 'worried', 'pressure'],
+            'happy': ['happy', 'great', 'wonderful', 'excited', 'amazing', 'love'],
+            'sad': ['sad', 'down', 'depressed', 'upset', 'hurt', 'crying'],
+            'angry': ['angry', 'mad', 'furious', 'annoyed', 'frustrated'],
+            'confused': ['confused', 'unsure', 'don\'t know', 'uncertain'],
+        }
+        
+        detected_emotion = 'neutral'
+        max_matches = 0
+        
+        for emotion, keywords in emotions_keywords.items():
+            matches = sum(1 for keyword in keywords if keyword in text_lower)
+            if matches > max_matches:
+                max_matches = matches
+                detected_emotion = emotion
+        
+        # Fallback to sentiment if no keywords matched
+        if detected_emotion == 'neutral':
+            if sentiment > 0.3:
+                detected_emotion = 'happy'
+            elif sentiment < -0.3:
+                detected_emotion = 'sad'
+        
+        confidence = min(100, 50 + abs(sentiment) * 50 + max_matches * 10)
+        
+        return EmotionalState(
+            sentiment=sentiment,
+            emotion=detected_emotion,
+            confidence=confidence,
+            context=f"Detected {detected_emotion} state based on language patterns"
+        )
+    
+    def calculate_confidence_decay(self, memory: Memory) -> float:
+        """Calculate confidence decay based on time and access patterns"""
+        days_since_created = (datetime.now(timezone.utc) - memory.created_at).days
+        days_since_accessed = (datetime.now(timezone.utc) - memory.last_accessed).days
+        
+        # Decay less if accessed recently
+        time_decay = max(0, 10 - (days_since_accessed * 0.5))
+        
+        # Boost from repetition
+        repetition_boost = min(20, memory.repetition_count * 5)
+        
+        # Emotional significance boosts confidence
+        emotional_boost = abs(memory.emotional_weight) * 10
+        
+        new_confidence = memory.confidence - time_decay + repetition_boost + emotional_boost
+        return max(0, min(100, new_confidence))
+    
+    async def store_memory(self, user_id: str, content: str, category: str, 
+                          emotional_weight: float = 0.0, confidence: float = 50.0) -> Memory:
+        """Store a new memory or update existing similar memory"""
+        
+        # Generate embedding for semantic search
+        embedding = embedding_model.encode(content).tolist()
+        
+        # Check for similar existing memories
+        existing_memories = await self.memories_collection.find(
+            {"user_id": user_id, "category": category},
+            {"_id": 0}
+        ).to_list(100)
+        
+        # Find similar memory using cosine similarity
+        for mem_data in existing_memories:
+            if mem_data.get('embedding'):
+                similarity = np.dot(embedding, mem_data['embedding']) / (
+                    np.linalg.norm(embedding) * np.linalg.norm(mem_data['embedding'])
+                )
+                
+                # If very similar (>0.85), update instead of creating new
+                if similarity > 0.85:
+                    # Update existing memory
+                    mem_data['repetition_count'] += 1
+                    mem_data['confidence'] = min(100, mem_data['confidence'] + 10)
+                    mem_data['last_accessed'] = datetime.now(timezone.utc).isoformat()
+                    mem_data['emotional_weight'] = (mem_data['emotional_weight'] + emotional_weight) / 2
+                    
+                    await self.memories_collection.update_one(
+                        {"id": mem_data['id']},
+                        {"$set": mem_data}
+                    )
+                    
+                    if isinstance(mem_data.get('created_at'), str):
+                        mem_data['created_at'] = datetime.fromisoformat(mem_data['created_at'])
+                    if isinstance(mem_data.get('last_accessed'), str):
+                        mem_data['last_accessed'] = datetime.fromisoformat(mem_data['last_accessed'])
+                    
+                    return Memory(**mem_data)
+        
+        # Create new memory
+        memory = Memory(
+            user_id=user_id,
+            content=content,
+            category=category,
+            confidence=confidence,
+            emotional_weight=emotional_weight,
+            embedding=embedding
+        )
+        
+        memory_dict = memory.model_dump()
+        memory_dict['created_at'] = memory_dict['created_at'].isoformat()
+        memory_dict['last_accessed'] = memory_dict['last_accessed'].isoformat()
+        
+        await self.memories_collection.insert_one(memory_dict)
+        
+        return memory
+    
+    async def search_memories(self, user_id: str, query: str, top_k: int = 5, 
+                             min_confidence: float = 30.0) -> List[Memory]:
+        """Search memories using semantic similarity"""
+        query_embedding = embedding_model.encode(query).tolist()
+        
+        memories_data = await self.memories_collection.find(
+            {"user_id": user_id},
+            {"_id": 0}
+        ).to_list(1000)
+        
+        # Calculate similarities and filter by confidence
+        memory_scores = []
+        for mem_data in memories_data:
+            if mem_data.get('embedding'):
+                # Update confidence with decay
+                if isinstance(mem_data.get('created_at'), str):
+                    mem_data['created_at'] = datetime.fromisoformat(mem_data['created_at'])
+                if isinstance(mem_data.get('last_accessed'), str):
+                    mem_data['last_accessed'] = datetime.fromisoformat(mem_data['last_accessed'])
+                
+                temp_memory = Memory(**mem_data)
+                current_confidence = self.calculate_confidence_decay(temp_memory)
+                
+                if current_confidence >= min_confidence:
+                    similarity = np.dot(query_embedding, mem_data['embedding']) / (
+                        np.linalg.norm(query_embedding) * np.linalg.norm(mem_data['embedding'])
+                    )
+                    
+                    # Combine similarity with confidence for final score
+                    score = similarity * 0.7 + (current_confidence / 100) * 0.3
+                    memory_scores.append((score, mem_data))
+        
+        # Sort by score and return top_k
+        memory_scores.sort(reverse=True, key=lambda x: x[0])
+        
+        result_memories = []
+        for _, mem_data in memory_scores[:top_k]:
+            # Update last_accessed
+            await self.memories_collection.update_one(
+                {"id": mem_data['id']},
+                {"$set": {"last_accessed": datetime.now(timezone.utc).isoformat()}}
+            )
+            result_memories.append(Memory(**mem_data))
+        
+        return result_memories
+    
+    async def get_user_memories(self, user_id: str, category: Optional[str] = None) -> List[Memory]:
+        """Get all memories for a user, optionally filtered by category"""
+        query = {"user_id": user_id}
+        if category:
+            query["category"] = category
+        
+        memories_data = await self.memories_collection.find(query, {"_id": 0}).to_list(1000)
+        
+        memories = []
+        for mem_data in memories_data:
+            if isinstance(mem_data.get('created_at'), str):
+                mem_data['created_at'] = datetime.fromisoformat(mem_data['created_at'])
+            if isinstance(mem_data.get('last_accessed'), str):
+                mem_data['last_accessed'] = datetime.fromisoformat(mem_data['last_accessed'])
+            
+            memory = Memory(**mem_data)
+            # Update confidence with decay
+            memory.confidence = self.calculate_confidence_decay(memory)
+            memories.append(memory)
+        
+        return sorted(memories, key=lambda m: m.confidence, reverse=True)
+    
+    async def save_message(self, user_id: str, role: str, content: str,
+                          emotional_state: Optional[EmotionalState] = None,
+                          referenced_memories: List[str] = []) -> AtlasMessage:
+        """Save a conversation message"""
+        message = AtlasMessage(
+            user_id=user_id,
+            role=role,
+            content=content,
+            emotional_state=emotional_state,
+            referenced_memories=referenced_memories
+        )
+        
+        message_dict = message.model_dump()
+        message_dict['timestamp'] = message_dict['timestamp'].isoformat()
+        
+        await self.messages_collection.insert_one(message_dict)
+        
+        return message
+    
+    async def get_conversation_history(self, user_id: str, limit: int = 20) -> List[AtlasMessage]:
+        """Get recent conversation history"""
+        messages_data = await self.messages_collection.find(
+            {"user_id": user_id},
+            {"_id": 0}
+        ).sort("timestamp", -1).limit(limit).to_list(limit)
+        
+        messages_data.reverse()  # Oldest first
+        
+        messages = []
+        for msg_data in messages_data:
+            if isinstance(msg_data.get('timestamp'), str):
+                msg_data['timestamp'] = datetime.fromisoformat(msg_data['timestamp'])
+            messages.append(AtlasMessage(**msg_data))
+        
+        return messages
