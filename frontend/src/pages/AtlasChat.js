@@ -145,6 +145,14 @@ function AtlasChat() {
               <Sparkles size={18} className="mr-2" />
               Memories
             </Button>
+            <Button
+              data-testid="atlas-settings-btn"
+              onClick={() => navigate('/atlas/settings')}
+              variant="ghost"
+              className="text-white hover:bg-white/20 rounded-full p-2"
+            >
+              <Settings size={20} />
+            </Button>
           </div>
         </div>
       </div>
