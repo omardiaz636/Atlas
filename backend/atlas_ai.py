@@ -297,6 +297,18 @@ class AtlasService:
         """Get recent conversation history"""
         messages_data = await self.messages_collection.find(
             {"user_id": user_id},
+            {"_id": 0}
+        ).sort("timestamp", -1).limit(limit).to_list(limit)
+        
+        messages_data.reverse()  # Oldest first
+        
+        messages = []
+        for msg_data in messages_data:
+            if isinstance(msg_data.get('timestamp'), str):
+                msg_data['timestamp'] = datetime.fromisoformat(msg_data['timestamp'])
+            messages.append(AtlasMessage(**msg_data))
+        
+        return messages
 
     # ===== PHASE 3: PROACTIVE RECOMMENDATIONS =====
     
