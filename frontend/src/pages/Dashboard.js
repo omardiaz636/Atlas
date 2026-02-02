@@ -148,70 +148,72 @@ function Dashboard() {
             </div>
 
             {memorials.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-center py-12"
-          >
-            <div className="max-w-md mx-auto">
-              <h2 className="text-3xl font-medium mb-4" style={{ color: '#2D3748' }}>Begin Your Journey</h2>
-              <p className="mb-8" style={{ color: '#64748B' }}>Create your first memorial to start connecting with your loved one.</p>
-              <Dialog open={showDialog} onOpenChange={setShowDialog}>
-                <DialogTrigger asChild>
-                  <Button
-                    data-testid="create-first-memorial-btn"
-                    className="rounded-full px-8 py-6 text-lg font-medium shadow-sm"
-                    style={{ backgroundColor: '#5D7B6F', color: 'white' }}
-                  >
-                    <Plus size={20} className="mr-2" />
-                    Create Memorial
-                  </Button>
-                </DialogTrigger>
-                <MemorialDialog
-                  formData={formData}
-                  setFormData={setFormData}
-                  handlePhotoChange={handlePhotoChange}
-                  handleSubmit={handleSubmit}
-                  uploading={uploading}
-                />
-              </Dialog>
-            </div>
-          </motion.div>
-        ) : (
-          <>
-            <div className="flex justify-between items-center mb-8">
-              <h2 className="text-2xl font-medium" style={{ color: '#2D3748' }}>Memorials</h2>
-              <Dialog open={showDialog} onOpenChange={setShowDialog}>
-                <DialogTrigger asChild>
-                  <Button
-                    data-testid="add-memorial-btn"
-                    className="rounded-full px-6 py-3 font-medium shadow-sm"
-                    style={{ backgroundColor: '#5D7B6F', color: 'white' }}
-                  >
-                    <Plus size={18} className="mr-2" />
-                    Add Memorial
-                  </Button>
-                </DialogTrigger>
-                <MemorialDialog
-                  formData={formData}
-                  setFormData={setFormData}
-                  handlePhotoChange={handlePhotoChange}
-                  handleSubmit={handleSubmit}
-                  uploading={uploading}
-                />
-              </Dialog>
-            </div>
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="text-center py-12"
+              >
+                <div className="max-w-md mx-auto">
+                  <h2 className="text-3xl font-medium mb-4" style={{ color: '#2D3748' }}>Begin Your Journey</h2>
+                  <p className="mb-8" style={{ color: '#64748B' }}>Create your first memorial to start connecting with your loved one.</p>
+                  <Dialog open={showDialog} onOpenChange={setShowDialog}>
+                    <DialogTrigger asChild>
+                      <Button
+                        data-testid="create-first-memorial-btn"
+                        className="rounded-full px-8 py-6 text-lg font-medium shadow-sm"
+                        style={{ backgroundColor: '#5D7B6F', color: 'white' }}
+                      >
+                        <Plus size={20} className="mr-2" />
+                        Create Memorial
+                      </Button>
+                    </DialogTrigger>
+                    <MemorialDialog
+                      formData={formData}
+                      setFormData={setFormData}
+                      handlePhotoChange={handlePhotoChange}
+                      handleSubmit={handleSubmit}
+                      uploading={uploading}
+                    />
+                  </Dialog>
+                </div>
+              </motion.div>
+            ) : (
+              <>
+                <div className="flex justify-between items-center mb-8">
+                  <h2 className="text-2xl font-medium" style={{ color: '#2D3748' }}>Memorials</h2>
+                  <Dialog open={showDialog} onOpenChange={setShowDialog}>
+                    <DialogTrigger asChild>
+                      <Button
+                        data-testid="add-memorial-btn"
+                        className="rounded-full px-6 py-3 font-medium shadow-sm"
+                        style={{ backgroundColor: '#5D7B6F', color: 'white' }}
+                      >
+                        <Plus size={18} className="mr-2" />
+                        Add Memorial
+                      </Button>
+                    </DialogTrigger>
+                    <MemorialDialog
+                      formData={formData}
+                      setFormData={setFormData}
+                      handlePhotoChange={handlePhotoChange}
+                      handleSubmit={handleSubmit}
+                      uploading={uploading}
+                    />
+                  </Dialog>
+                </div>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {memorials.map((memorial) => (
-                <MemorialCard
-                  key={memorial.id}
-                  memorial={memorial}
-                  onDelete={handleDelete}
-                  onChat={() => navigate(`/chat/${memorial.id}`)}
-                />
-              ))}
-            </div>
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {memorials.map((memorial) => (
+                    <MemorialCard
+                      key={memorial.id}
+                      memorial={memorial}
+                      onDelete={handleDelete}
+                      onChat={() => navigate(`/chat/${memorial.id}`)}
+                    />
+                  ))}
+                </div>
+              </>
+            )}
           </>
         )}
       </div>
