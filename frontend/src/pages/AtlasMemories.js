@@ -28,6 +28,18 @@ function AtlasMemories() {
     }
   };
 
+  const handleDeleteMemory = async (memoryId) => {
+    if (!window.confirm('Are you sure you want to delete this memory?')) return;
+    
+    try {
+      await axios.delete(`${API}/atlas/memories/${memoryId}`);
+      setMemories(prev => prev.filter(m => m.id !== memoryId));
+    } catch (error) {
+      console.error('Error deleting memory:', error);
+      alert('Failed to delete memory');
+    }
+  };
+
   const getCategoryIcon = (category) => {
     switch (category) {
       case 'preference': return <Heart size={16} />;
