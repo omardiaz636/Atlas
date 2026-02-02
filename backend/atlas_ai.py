@@ -7,13 +7,14 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Dict
 from datetime import datetime, timezone, timedelta
 from textblob import TextBlob
-from sentence_transformers import SentenceTransformer
 import numpy as np
 from motor.motor_asyncio import AsyncIOMotorClient
 import uuid
+import os
+from emergentintegrations.llm.embeddings import create_embedding
 
-# Load embedding model (lightweight)
-embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
+# Use OpenAI embeddings via Emergent LLM Key instead of local models
+EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
 class EmotionalState(BaseModel):
     """Detected emotional state from user message"""
