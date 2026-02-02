@@ -191,6 +191,9 @@ function MemorialDialog({ formData, setFormData, handlePhotoChange, handleSubmit
     <DialogContent className="rounded-2xl">
       <DialogHeader>
         <DialogTitle className="text-2xl font-medium" style={{ color: '#2D3748' }}>Create Memorial</DialogTitle>
+        <DialogDescription className="text-sm" style={{ color: '#64748B' }}>
+          Share a photo and details about your loved one to begin your journey of connection.
+        </DialogDescription>
       </DialogHeader>
       <form data-testid="memorial-form" onSubmit={handleSubmit} className="space-y-4 mt-4">
         <div>
