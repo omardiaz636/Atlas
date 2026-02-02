@@ -1,0 +1,149 @@
+{
+  "project_name": "Memorial Chatbot - Ethereal Connection",
+  "design_philosophy": {
+    "core_principle": "Digital Sanctuary",
+    "emotional_arc": "Grief → Connection → Peace",
+    "aesthetic": "Calm, Organic, Minimalist, Breathing",
+    "theme_mode": "light",
+    "voice": "Empathetic, Gentle, Patient, Supportive"
+  },
+  "typography": {
+    "font_family": {
+      "headings": "Cormorant Garamond, serif",
+      "body": "Lato, sans-serif",
+      "accent": "Playfair Display, serif"
+    },
+    "scale": {
+      "h1": "text-5xl md:text-7xl font-light tracking-tight leading-tight",
+      "h2": "text-4xl md:text-5xl font-normal leading-tight",
+      "h3": "text-2xl md:text-3xl font-medium",
+      "body_lg": "text-lg md:text-xl leading-relaxed text-muted-foreground",
+      "body": "text-base leading-relaxed text-foreground/80",
+      "caption": "text-sm uppercase tracking-widest text-muted-foreground"
+    },
+    "imports": [
+      "@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Lato:wght@300;400;700&family=Playfair+Display:ital@0;1&display=swap');"
+    ]
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "DEFAULT": "#5D7B6F",
+        "foreground": "#FFFFFF",
+        "hover": "#4A6359",
+        "description": "Sage Green - Represents healing and nature"
+      },
+      "secondary": {
+        "DEFAULT": "#E8E4D9",
+        "foreground": "#2C3E50",
+        "description": "Warm Sand/Bone - Represents earth and foundation"
+      },
+      "accent": {
+        "DEFAULT": "#8FA9BC",
+        "foreground": "#FFFFFF",
+        "description": "Muted Sky Blue - Represents memory and sky"
+      },
+      "background": {
+        "DEFAULT": "#FAF9F6",
+        "paper": "#F5F2E9",
+        "description": "Off-White / Paper texture feel"
+      },
+      "foreground": {
+        "DEFAULT": "#2D3748",
+        "muted": "#64748B"
+      },
+      "border": "#E2E8F0"
+    },
+    "gradients": {
+      "hero_overlay": "linear-gradient(to bottom, rgba(250, 249, 246, 0) 0%, #FAF9F6 100%)",
+      "subtle_glow": "radial-gradient(circle at 50% 50%, rgba(93, 123, 111, 0.1) 0%, rgba(250, 249, 246, 0) 70%)"
+    }
+  },
+  "layout_strategy": {
+    "spacing": {
+      "section_padding": "py-24 md:py-32",
+      "container_padding": "px-6 md:px-12 lg:px-24",
+      "grid_gap": "gap-8 md:gap-12"
+    },
+    "containers": {
+      "main_wrapper": "max-w-7xl mx-auto",
+      "text_content": "max-w-2xl mx-auto"
+    },
+    "border_radius": {
+      "default": "rounded-2xl",
+      "button": "rounded-full",
+      "image": "rounded-3xl",
+      "card": "rounded-xl"
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 px-8 py-6 text-lg font-medium shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5",
+      "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80 px-8 py-6 text-lg font-medium",
+      "ghost": "hover:bg-accent/10 hover:text-accent font-medium tracking-wide"
+    },
+    "cards": {
+      "memorial_card": "bg-white border border-border/40 shadow-sm hover:shadow-md transition-all duration-500 p-8 flex flex-col items-center text-center group",
+      "chat_bubble_user": "bg-secondary/50 text-foreground rounded-2xl rounded-tr-sm p-4 max-w-[80%]",
+      "chat_bubble_ai": "bg-white border border-border/20 text-foreground rounded-2xl rounded-tl-sm p-4 max-w-[80%] shadow-sm"
+    },
+    "inputs": {
+      "default": "bg-white/50 border-border/60 focus:border-primary/50 focus:ring-1 focus:ring-primary/20 rounded-xl px-4 py-3 transition-all"
+    }
+  },
+  "motion": {
+    "preset": "framer-motion",
+    "transition_defaults": {
+      "duration": 0.7,
+      "ease": [0.22, 1, 0.36, 1]
+    },
+    "animations": {
+      "fade_in_up": {
+        "initial": { "opacity": 0, "y": 20 },
+        "animate": { "opacity": 1, "y": 0 }
+      },
+      "fade_in_slow": {
+        "initial": { "opacity": 0 },
+        "animate": { "opacity": 1 },
+        "transition": { "duration": 1.2 }
+      },
+      "stagger_children": {
+        "staggerChildren": 0.15
+      }
+    }
+  },
+  "assets": {
+    "images": [
+      {
+        "category": "hero_background",
+        "url": "https://images.unsplash.com/photo-1763303867325-d018155c56c9?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwxfHxzZXJlbmUlMjBsYW5kc2NhcGUlMjBzb2Z0JTIwbGlnaHQlMjBuYXR1cmUlMjBjYWxtaW5nfGVufDB8fHx8MTc3MDA1OTQwMXww&ixlib=rb-4.1.0&q=85",
+        "description": "Calm water reflecting mountains, use with low opacity overlay"
+      },
+      {
+        "category": "safe_space_feature",
+        "url": "https://images.unsplash.com/photo-1766932582068-061b8c58e7c6?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzl8MHwxfHNlYXJjaHwzfHxzZXJlbmUlMjBsYW5kc2NhcGUlMjBzb2Z0JTIwbGlnaHQlMjBuYXR1cmUlMjBjYWxtaW5nfGVufDB8fHx8MTc3MDA1OTQwMXww&ixlib=rb-4.1.0&q=85",
+        "description": "Moss covered forest floor, representing grounding"
+      },
+      {
+        "category": "demo_persona",
+        "url": "https://images.unsplash.com/photo-1752084794888-0b27a762b6fd?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA2OTV8MHwxfHNlYXJjaHwxfHxoYXBweSUyMGVsZGVybHklMjBwZXJzb24lMjBwb3J0cmFpdCUyMHNvZnQlMjBsaWdodGluZ3xlbnwwfHx8fDE3NzAwNTk0MDJ8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Smiling elderly woman for chat interface demo"
+      }
+    ],
+    "icons_library": "lucide-react (Leaf, Heart, MessageCircle, Cloud, Wind, Sunset)"
+  },
+  "universal_guidelines": [
+    "Do not use pure black (#000000). Use #2D3748 or #1A202C.",
+    "Avoid sharp corners. Use rounded-xl or rounded-2xl.",
+    "Use generous whitespace. Let the content breathe.",
+    "Animation should be slow and deliberate, not bouncy.",
+    "Images should feel soft, potentially using CSS masks or feathering.",
+    "Ensure all interactive elements have data-testid for testing."
+  ],
+  "accessibility_checklist": [
+    "Text contrast ratio > 4.5:1",
+    "Focus rings visible but harmonious (use ring-primary/30)",
+    "ARIA labels on all icon buttons",
+    "Prefers-reduced-motion support"
+  ]
+}
