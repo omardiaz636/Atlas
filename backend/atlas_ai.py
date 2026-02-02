@@ -85,6 +85,8 @@ class AtlasService:
         self.db = db
         self.memories_collection = db.atlas_memories
         self.messages_collection = db.atlas_messages
+        self.recommendations_collection = db.atlas_recommendations
+        self.permissions_collection = db.atlas_permissions
     
     def detect_emotion(self, text: str) -> EmotionalState:
         """Detect emotional state from text using sentiment analysis"""
