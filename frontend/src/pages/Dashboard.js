@@ -47,8 +47,10 @@ function Dashboard() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validate photo is uploaded
     if (!formData.photo) {
-      alert('Please upload a photo');
+      alert('Please upload a photo of your loved one');
       return;
     }
 
