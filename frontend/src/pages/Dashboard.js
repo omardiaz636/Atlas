@@ -114,7 +114,40 @@ function Dashboard() {
           <div className="text-center py-12">
             <p style={{ color: '#64748B' }}>Loading...</p>
           </div>
-        ) : memorials.length === 0 ? (
+        ) : (
+          <>
+            {/* Atlas AI Card */}
+            <div className="mb-12">
+              <div
+                className="bg-white border rounded-2xl shadow-sm hover:shadow-lg transition-all duration-300 p-8 cursor-pointer"
+                style={{ borderColor: 'rgba(226, 232, 240, 0.4)', background: 'linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%)' }}
+                onClick={() => navigate('/atlas')}
+                data-testid="atlas-ai-card"
+              >
+                <div className="flex items-center gap-6">
+                  <div className="p-4 rounded-2xl" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+                    <Brain size={48} className="text-white" />
+                  </div>
+                  <div className="flex-1">
+                    <h2 className="text-3xl font-medium mb-2" style={{ color: '#2D3748' }}>Meet Atlas AI</h2>
+                    <p className="text-lg mb-3" style={{ color: '#64748B' }}>Your personal AI assistant that learns about you, understands your emotions, and adapts to your needs.</p>
+                    <div className="flex gap-3 flex-wrap">
+                      <span className="px-3 py-1 rounded-full text-sm font-medium" style={{ backgroundColor: 'rgba(102, 126, 234, 0.2)', color: '#667eea' }}>Memory & Learning</span>
+                      <span className="px-3 py-1 rounded-full text-sm font-medium" style={{ backgroundColor: 'rgba(102, 126, 234, 0.2)', color: '#667eea' }}>Emotional Awareness</span>
+                      <span className="px-3 py-1 rounded-full text-sm font-medium" style={{ backgroundColor: 'rgba(102, 126, 234, 0.2)', color: '#667eea' }}>Confidence-Based</span>
+                    </div>
+                  </div>
+                  <Button
+                    className="rounded-full px-8 py-6 text-lg font-medium"
+                    style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}
+                  >
+                    Start Chat
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {memorials.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
