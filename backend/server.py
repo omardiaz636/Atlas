@@ -14,7 +14,7 @@ from passlib.context import CryptContext
 from jose import JWTError, jwt
 from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 import base64
-from atlas_ai import AtlasService, EmotionalState, Memory, AtlasMessage, MemoryCreate, Recommendation, UserPermissions
+from atlas_ai import AtlasService, EmotionalState, Memory, AtlasMessage, MemoryCreate, Recommendation, UserPermissions, MemoryFeedback, MemoryConnection
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
