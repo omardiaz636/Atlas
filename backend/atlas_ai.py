@@ -11,25 +11,34 @@ import numpy as np
 from motor.motor_asyncio import AsyncIOMotorClient
 import uuid
 import os
-from emergentintegrations.llm.embeddings import create_embedding
+import hashlib
 
-# Use OpenAI embeddings via Emergent LLM Key instead of local models
-EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
-
+# Use simple text hashing for embeddings (lightweight alternative)
 def get_embedding(text: str) -> List[float]:
-    """Get embedding using OpenAI API via Emergent LLM Key"""
-    try:
-        embedding = create_embedding(
-            api_key=EMERGENT_LLM_KEY,
-            provider="openai",
-            model="text-embedding-3-small",
-            text=text
-        )
-        return embedding
-    except Exception as e:
-        print(f"Embedding error: {e}")
-        # Return a default zero vector if embedding fails
-        return [0.0] * 1536  # text-embedding-3-small dimension
+    """Get a simple embedding using text hashing (deployment-friendly)"""
+    # Create a simple embedding using character frequencies and text features
+    # This is a lightweight alternative to ML models
+    text_lower = text.lower()
+    
+    # Simple feature vector (384 dimensions for compatibility)
+    embedding = [0.0] * 384
+    
+    # Character frequency features
+    for i, char in enumerate(text_lower[:100]):  # First 100 chars
+        idx = ord(char) % 384
+        embedding[idx] += 1.0 / (i + 1)
+    
+    # Word count and length features
+    words = text_lower.split()
+    embedding[0] = len(words) / 100.0
+    embedding[1] = len(text) / 1000.0
+    
+    # Normalize
+    norm = np.linalg.norm(embedding)
+    if norm > 0:
+        embedding = [x / norm for x in embedding]
+    
+    return embedding
 
 class EmotionalState(BaseModel):
     """Detected emotional state from user message"""
