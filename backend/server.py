@@ -321,6 +321,186 @@ async def get_messages(memorial_id: str, current_user: User = Depends(get_curren
     
     return messages
 
+# ===== ATLAS AI ENDPOINTS =====
+
+class AtlasChatRequest(BaseModel):
+    message: str
+
+class AtlasChatResponse(BaseModel):
+    message: str
+    emotional_state: EmotionalState
+    referenced_memories: List[Dict]
+    confidence_note: Optional[str] = None
+
+@api_router.post("/atlas/chat", response_model=AtlasChatResponse)
+async def atlas_chat(request: AtlasChatRequest, current_user: User = Depends(get_current_user)):
+    """Chat with Atlas AI - your personal AI assistant with memory"""
+    
+    # Detect emotional state
+    emotional_state = atlas_service.detect_emotion(request.message)
+    
+    # Search for relevant memories
+    relevant_memories = await atlas_service.search_memories(
+        user_id=current_user.id,
+        query=request.message,
+        top_k=5,
+        min_confidence=30.0
+    )
+    
+    # Save user message
+    await atlas_service.save_message(
+        user_id=current_user.id,
+        role="user",
+        content=request.message,
+        emotional_state=emotional_state
+    )
+    
+    # Build context from memories
+    memory_context = ""
+    high_conf_memories = [m for m in relevant_memories if m.confidence >= 70]
+    medium_conf_memories = [m for m in relevant_memories if 40 <= m.confidence < 70]
+    
+    if high_conf_memories:
+        memory_context += "\n\n**High Confidence Memories (I'm sure about these):**\n"
+        for mem in high_conf_memories:
+            memory_context += f"- {mem.content} (Confidence: {mem.confidence:.0f}%)\n"
+    
+    if medium_conf_memories:
+        memory_context += "\n\n**Possible Memories (I think I remember these):**\n"
+        for mem in medium_conf_memories:
+            memory_context += f"- {mem.content} (Confidence: {mem.confidence:.0f}%)\n"
+    
+    # Get conversation history
+    history = await atlas_service.get_conversation_history(current_user.id, limit=10)
+    
+    # Build system message
+    system_message = f"""You are Atlas, a friendly and empathetic AI assistant who learns about {current_user.name} over time.
+
+**Your Core Principles:**
+1. Be warm, conversational, and approachable - like talking to a good friend
+2. Only make suggestions or reference facts when you have HIGH confidence (≥70%)
+3. When confidence is medium (40-69%), acknowledge uncertainty: "I think..." or "If I remember correctly..."
+4. When confidence is low (<40%), admit you don't remember or ask for clarification
+5. Adapt your responses to the user's emotional state
+6. Learn from every conversation and build upon what you know
+
+**Current User State:**
+- Name: {current_user.name}
+- Emotional State: {emotional_state.emotion} (sentiment: {emotional_state.sentiment:.2f})
+- Emotional Context: {emotional_state.context}
+
+**What You Remember About {current_user.name}:**
+{memory_context if memory_context else "No specific memories yet - this is a chance to learn more!"}
+
+**How to Respond:**
+- If user seems {emotional_state.emotion}, adjust your tone accordingly (supportive if sad/stressed, enthusiastic if happy, gentle if tired)
+- Reference high-confidence memories naturally in conversation
+- For medium-confidence memories, ask for confirmation: "I think you mentioned... is that right?"
+- Extract and store new information about preferences, habits, facts, or emotional contexts
+- Be proactive ONLY when confidence is high - otherwise, ask questions to learn more"""
+    
+    # Initialize chat
+    chat = LlmChat(
+        api_key=EMERGENT_LLM_KEY,
+        session_id=f"atlas_{current_user.id}",
+        system_message=system_message
+    )
+    chat.with_model("anthropic", "claude-sonnet-4-5-20250929")
+    
+    # Get AI response
+    try:
+        ai_response = await chat.send_message(UserMessage(text=request.message))
+    except Exception as e:
+        logging.error(f"Atlas AI Error: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Atlas is temporarily unavailable")
+    
+    # Extract learnings from the conversation and store as memories
+    # Simple extraction: look for statements about preferences, habits, facts
+    user_msg_lower = request.message.lower()
+    
+    # Auto-extract memories from common patterns
+    if any(phrase in user_msg_lower for phrase in ['i like', 'i love', 'i enjoy', 'i prefer']):
+        content = request.message
+        await atlas_service.store_memory(
+            user_id=current_user.id,
+            content=content,
+            category='preference',
+            emotional_weight=emotional_state.sentiment,
+            confidence=60.0
+        )
+    elif any(phrase in user_msg_lower for phrase in ['i usually', 'i always', 'i often', 'i typically']):
+        content = request.message
+        await atlas_service.store_memory(
+            user_id=current_user.id,
+            content=content,
+            category='habit',
+            emotional_weight=emotional_state.sentiment,
+            confidence=60.0
+        )
+    elif any(phrase in user_msg_lower for phrase in ['my name is', 'i am', 'i work', 'i live']):
+        content = request.message
+        await atlas_service.store_memory(
+            user_id=current_user.id,
+            content=content,
+            category='fact',
+            emotional_weight=0.0,
+            confidence=80.0
+        )
+    
+    # Save AI response
+    memory_ids = [m.id for m in relevant_memories]
+    await atlas_service.save_message(
+        user_id=current_user.id,
+        role="assistant",
+        content=ai_response,
+        referenced_memories=memory_ids
+    )
+    
+    # Build confidence note
+    confidence_note = None
+    if high_conf_memories:
+        confidence_note = f"I referenced {len(high_conf_memories)} thing(s) I'm confident about"
+    elif medium_conf_memories:
+        confidence_note = "Some memories are uncertain - I'd love to learn more!"
+    
+    # Format memories for response
+    memory_dicts = [{
+        "content": m.content,
+        "confidence": round(m.confidence, 1),
+        "category": m.category
+    } for m in relevant_memories[:3]]  # Top 3 only
+    
+    return AtlasChatResponse(
+        message=ai_response,
+        emotional_state=emotional_state,
+        referenced_memories=memory_dicts,
+        confidence_note=confidence_note
+    )
+
+@api_router.get("/atlas/memories", response_model=List[Memory])
+async def get_atlas_memories(current_user: User = Depends(get_current_user)):
+    """Get all memories Atlas has learned about the user"""
+    memories = await atlas_service.get_user_memories(current_user.id)
+    return memories
+
+@api_router.post("/atlas/memories", response_model=Memory)
+async def create_atlas_memory(memory: MemoryCreate, current_user: User = Depends(get_current_user)):
+    """Manually add a memory for Atlas"""
+    stored_memory = await atlas_service.store_memory(
+        user_id=current_user.id,
+        content=memory.content,
+        category=memory.category,
+        emotional_weight=memory.emotional_weight or 0.0,
+        confidence=memory.confidence or 50.0
+    )
+    return stored_memory
+
+@api_router.get("/atlas/history", response_model=List[AtlasMessage])
+async def get_atlas_history(current_user: User = Depends(get_current_user)):
+    """Get Atlas conversation history"""
+    history = await atlas_service.get_conversation_history(current_user.id, limit=50)
+    return history
+
 # Include router
 app.include_router(api_router)
 
