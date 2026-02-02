@@ -163,6 +163,7 @@ function AtlasMemories() {
                 getCategoryColor={getCategoryColor} 
                 getConfidenceLabel={getConfidenceLabel}
                 onDelete={handleDeleteMemory}
+                onFeedback={handleFeedback}
               />
             ))}
           </div>
