@@ -188,7 +188,7 @@ function Dashboard() {
 
 function MemorialDialog({ formData, setFormData, handlePhotoChange, handleSubmit, uploading }) {
   return (
-    <DialogContent className="rounded-2xl">
+    <DialogContent className="rounded-2xl bg-white">
       <DialogHeader>
         <DialogTitle className="text-2xl font-medium" style={{ color: '#2D3748' }}>Create Memorial</DialogTitle>
         <DialogDescription className="text-sm" style={{ color: '#64748B' }}>
