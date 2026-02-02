@@ -40,6 +40,19 @@ function AtlasMemories() {
     }
   };
 
+  const handleFeedback = async (memoryId, feedbackType) => {
+    try {
+      await axios.post(`${API}/atlas/memories/feedback`, {
+        memory_id: memoryId,
+        feedback_type: feedbackType
+      });
+      // Refresh memories to see updated confidence
+      fetchMemories();
+    } catch (error) {
+      console.error('Error providing feedback:', error);
+    }
+  };
+
   const getCategoryIcon = (category) => {
     switch (category) {
       case 'preference': return <Heart size={16} />;
