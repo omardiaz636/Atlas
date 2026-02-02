@@ -190,8 +190,8 @@ class AtlasService:
                           emotional_weight: float = 0.0, confidence: float = 50.0) -> Memory:
         """Store a new memory or update existing similar memory"""
         
-        # Generate embedding for semantic search
-        embedding = embedding_model.encode(content).tolist()
+        # Generate embedding using OpenAI API
+        embedding = get_embedding(content)
         
         # Check for similar existing memories
         existing_memories = await self.memories_collection.find(
