@@ -34,6 +34,9 @@ JWT_EXPIRATION = int(os.environ.get('JWT_EXPIRATION_MINUTES', '10080'))
 # LLM Key
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
+# Initialize Atlas AI Service
+atlas_service = AtlasService(db)
+
 # Create the main app
 app = FastAPI()
 api_router = APIRouter(prefix="/api")
