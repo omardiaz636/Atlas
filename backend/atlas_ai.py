@@ -47,6 +47,31 @@ class AtlasMessage(BaseModel):
     referenced_memories: List[str] = []  # IDs of memories referenced
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class Recommendation(BaseModel):
+    """Proactive recommendation from Atlas"""
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    type: str  # reminder, suggestion, question, insight
+    content: str
+    confidence: float  # Must be ≥ 70% to be shown
+    based_on_memories: List[str]  # Memory IDs this is based on
+    status: str = "pending"  # pending, dismissed, completed, snoozed
+    trigger_time: Optional[datetime] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class UserPermissions(BaseModel):
+    """User privacy settings and permissions"""
+    model_config = ConfigDict(extra="ignore")
+    user_id: str
+    remember_preferences: bool = True
+    remember_habits: bool = True
+    remember_facts: bool = True
+    remember_emotional_contexts: bool = True
+    proactive_suggestions: bool = True
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class MemoryCreate(BaseModel):
     content: str
     category: str
