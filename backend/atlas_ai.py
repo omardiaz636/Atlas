@@ -667,15 +667,3 @@ class AtlasService:
                     {"id": memory.id},
                     {"$set": {"confidence": new_confidence}}
                 )
-
-        ).sort("timestamp", -1).limit(limit).to_list(limit)
-        
-        messages_data.reverse()  # Oldest first
-        
-        messages = []
-        for msg_data in messages_data:
-            if isinstance(msg_data.get('timestamp'), str):
-                msg_data['timestamp'] = datetime.fromisoformat(msg_data['timestamp'])
-            messages.append(AtlasMessage(**msg_data))
-        
-        return messages
