@@ -15,8 +15,10 @@
     --accent: 143 169 188;
     --accent-foreground: 255 255 255;
     --muted: 100 116 139;
+    --muted-foreground: 100 116 139;
     --border: 226 232 240;
     --ring: 93 123 111;
+    --radius: 0.5rem;
   }
 }
 
