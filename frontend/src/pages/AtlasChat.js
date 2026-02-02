@@ -190,6 +190,19 @@ function AtlasChat() {
             </div>
           ) : (
             <div className="space-y-6">
+              {/* Proactive Recommendations */}
+              {recommendations.length > 0 && (
+                <div className="space-y-3">
+                  {recommendations.map((rec) => (
+                    <RecommendationCard 
+                      key={rec.id} 
+                      recommendation={rec} 
+                      onAction={handleRecommendationAction}
+                    />
+                  ))}
+                </div>
+              )}
+              
               {messages.map((message, index) => (
                 <AtlasMessageBubble key={message.id || index} message={message} />
               ))}
