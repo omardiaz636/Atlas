@@ -565,6 +565,34 @@ async def export_data(current_user: User = Depends(get_current_user)):
     data = await atlas_service.export_user_data(current_user.id)
     return data
 
+# ===== ATLAS AI PHASE 5: ADVANCED LEARNING =====
+
+class FeedbackRequest(BaseModel):
+    memory_id: str
+    feedback_type: str  # accurate, inaccurate, outdated
+
+@api_router.post("/atlas/memories/feedback", response_model=MemoryFeedback)
+async def provide_feedback(feedback: FeedbackRequest, current_user: User = Depends(get_current_user)):
+    """Provide feedback on memory accuracy"""
+    result = await atlas_service.provide_memory_feedback(
+        current_user.id,
+        feedback.memory_id,
+        feedback.feedback_type
+    )
+    return result
+
+@api_router.get("/atlas/memories/{memory_id}/connections", response_model=List[Memory])
+async def get_memory_connections(memory_id: str, current_user: User = Depends(get_current_user)):
+    """Get memories connected to a specific memory"""
+    connections = await atlas_service.get_connected_memories(memory_id)
+    return connections
+
+@api_router.post("/atlas/learning/update")
+async def trigger_adaptive_learning(current_user: User = Depends(get_current_user)):
+    """Trigger adaptive learning update (updates confidence scores)"""
+    await atlas_service.adaptive_learning_update(current_user.id)
+    return {"message": "Adaptive learning update completed"}
+
 # Include router
 app.include_router(api_router)
 
