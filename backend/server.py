@@ -501,6 +501,65 @@ async def get_atlas_history(current_user: User = Depends(get_current_user)):
     history = await atlas_service.get_conversation_history(current_user.id, limit=50)
     return history
 
+# ===== ATLAS AI PHASE 3: PROACTIVE RECOMMENDATIONS =====
+
+@api_router.get("/atlas/recommendations", response_model=List[Recommendation])
+async def get_recommendations(current_user: User = Depends(get_current_user)):
+    """Get pending proactive recommendations"""
+    recommendations = await atlas_service.get_pending_recommendations(current_user.id)
+    return recommendations
+
+class RecommendationAction(BaseModel):
+    status: str  # dismissed, completed, snoozed
+
+@api_router.post("/atlas/recommendations/{rec_id}/action")
+async def update_recommendation(rec_id: str, action: RecommendationAction, current_user: User = Depends(get_current_user)):
+    """Update recommendation status"""
+    await atlas_service.update_recommendation_status(rec_id, action.status)
+    return {"message": "Recommendation updated"}
+
+# ===== ATLAS AI PHASE 4: SECURITY & PERMISSIONS =====
+
+@api_router.get("/atlas/permissions", response_model=UserPermissions)
+async def get_permissions(current_user: User = Depends(get_current_user)):
+    """Get user's privacy permissions"""
+    permissions = await atlas_service.get_user_permissions(current_user.id)
+    return permissions
+
+class PermissionsUpdate(BaseModel):
+    remember_preferences: Optional[bool] = None
+    remember_habits: Optional[bool] = None
+    remember_facts: Optional[bool] = None
+    remember_emotional_contexts: Optional[bool] = None
+    proactive_suggestions: Optional[bool] = None
+
+@api_router.put("/atlas/permissions", response_model=UserPermissions)
+async def update_permissions(updates: PermissionsUpdate, current_user: User = Depends(get_current_user)):
+    """Update user's privacy permissions"""
+    update_dict = {k: v for k, v in updates.model_dump().items() if v is not None}
+    permissions = await atlas_service.update_user_permissions(current_user.id, **update_dict)
+    return permissions
+
+@api_router.delete("/atlas/memories/{memory_id}")
+async def delete_memory(memory_id: str, current_user: User = Depends(get_current_user)):
+    """Delete a specific memory"""
+    deleted = await atlas_service.delete_memory(current_user.id, memory_id)
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memory not found")
+    return {"message": "Memory deleted"}
+
+@api_router.delete("/atlas/memories")
+async def delete_all_memories(category: Optional[str] = None, current_user: User = Depends(get_current_user)):
+    """Delete all memories (optionally by category)"""
+    count = await atlas_service.delete_all_memories(current_user.id, category)
+    return {"message": f"Deleted {count} memories", "count": count}
+
+@api_router.get("/atlas/export")
+async def export_data(current_user: User = Depends(get_current_user)):
+    """Export all Atlas data (GDPR compliance)"""
+    data = await atlas_service.export_user_data(current_user.id)
+    return data
+
 # Include router
 app.include_router(api_router)
 
