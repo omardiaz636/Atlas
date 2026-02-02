@@ -9,9 +9,6 @@ import Landing from './pages/Landing';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import Chat from './pages/Chat';
-import AtlasChat from './pages/AtlasChat';
-import AtlasMemories from './pages/AtlasMemories';
-import AtlasSettings from './pages/AtlasSettings';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
