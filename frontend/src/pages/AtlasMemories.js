@@ -173,7 +173,7 @@ function AtlasMemories() {
   );
 }
 
-function MemoryCard({ memory, getCategoryIcon, getCategoryColor, getConfidenceLabel, onDelete }) {
+function MemoryCard({ memory, getCategoryIcon, getCategoryColor, getConfidenceLabel, onDelete, onFeedback }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -206,13 +206,13 @@ function MemoryCard({ memory, getCategoryIcon, getCategoryColor, getConfidenceLa
       </p>
 
       {/* Metadata */}
-      <div className="flex items-center justify-between text-xs" style={{ color: '#94A3B8' }}>
+      <div className="flex items-center justify-between text-xs mb-2" style={{ color: '#94A3B8' }}>
         <span>Confidence: {Math.round(memory.confidence)}%</span>
         <span>{memory.repetition_count}x mentioned</span>
       </div>
 
       {/* Confidence Bar */}
-      <div className="mt-2 h-1 rounded-full bg-gray-200 overflow-hidden">
+      <div className="mb-3 h-1 rounded-full bg-gray-200 overflow-hidden">
         <div
           className="h-full transition-all rounded-full"
           style={{
@@ -220,6 +220,35 @@ function MemoryCard({ memory, getCategoryIcon, getCategoryColor, getConfidenceLa
             backgroundColor: getCategoryColor(memory.category)
           }}
         />
+      </div>
+
+      {/* Feedback Buttons (Phase 5) */}
+      <div className="flex items-center gap-2 pt-2 border-t" style={{ borderColor: 'rgba(226, 232, 240, 0.4)' }}>
+        <span className="text-xs flex-1" style={{ color: '#94A3B8' }}>Accurate?</span>
+        <button
+          onClick={() => onFeedback(memory.id, 'accurate')}
+          className="p-1.5 rounded-full hover:bg-green-50 text-green-600 transition-colors"
+          data-testid={`feedback-accurate-${memory.id}`}
+          title="Accurate"
+        >
+          <ThumbsUp size={14} />
+        </button>
+        <button
+          onClick={() => onFeedback(memory.id, 'inaccurate')}
+          className="p-1.5 rounded-full hover:bg-red-50 text-red-600 transition-colors"
+          data-testid={`feedback-inaccurate-${memory.id}`}
+          title="Inaccurate"
+        >
+          <ThumbsDown size={14} />
+        </button>
+        <button
+          onClick={() => onFeedback(memory.id, 'outdated')}
+          className="p-1.5 rounded-full hover:bg-yellow-50 text-yellow-600 transition-colors"
+          data-testid={`feedback-outdated-${memory.id}`}
+          title="Outdated"
+        >
+          <AlertCircle size={14} />
+        </button>
       </div>
     </motion.div>
   );
