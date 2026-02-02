@@ -516,8 +516,6 @@ class AtlasService:
             "permissions": permissions.model_dump()
         }
 
-            {"_id": 0}
-
     # ===== PHASE 5: ADVANCED LEARNING =====
     
     async def provide_memory_feedback(self, user_id: str, memory_id: str, feedback_type: str):
