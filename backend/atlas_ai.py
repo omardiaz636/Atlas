@@ -297,6 +297,172 @@ class AtlasService:
         """Get recent conversation history"""
         messages_data = await self.messages_collection.find(
             {"user_id": user_id},
+
+    # ===== PHASE 3: PROACTIVE RECOMMENDATIONS =====
+    
+    async def generate_recommendations(self, user_id: str, emotional_state: EmotionalState) -> List[Recommendation]:
+        """Generate proactive recommendations based on high-confidence memories"""
+        
+        # Check if user has proactive suggestions enabled
+        permissions = await self.get_user_permissions(user_id)
+        if not permissions.proactive_suggestions:
+            return []
+        
+        # Get high-confidence memories
+        all_memories = await self.get_user_memories(user_id)
+        high_conf_memories = [m for m in all_memories if m.confidence >= 70]
+        
+        if not high_conf_memories:
+            return []
+        
+        recommendations = []
+        
+        # Generate different types of recommendations
+        # 1. Habit-based reminders
+        habits = [m for m in high_conf_memories if m.category == 'habit']
+        for habit in habits[:2]:  # Top 2 habits
+            if 'gym' in habit.content.lower() or 'exercise' in habit.content.lower():
+                # Don't suggest exercise if user is tired
+                if emotional_state.emotion != 'tired':
+                    rec = Recommendation(
+                        user_id=user_id,
+                        type='reminder',
+                        content=f"Based on what I know about your habits: {habit.content}. Would you like a gentle reminder?",
+                        confidence=habit.confidence,
+                        based_on_memories=[habit.id]
+                    )
+                    recommendations.append(rec)
+        
+        # 2. Preference-based suggestions
+        preferences = [m for m in high_conf_memories if m.category == 'preference']
+        for pref in preferences[:1]:  # Top 1 preference
+            rec = Recommendation(
+                user_id=user_id,
+                type='suggestion',
+                content=f"I remember you mentioned: {pref.content}. Want to explore something related?",
+                confidence=pref.confidence,
+                based_on_memories=[pref.id]
+            )
+            recommendations.append(rec)
+        
+        # 3. Context-aware insights
+        if emotional_state.emotion == 'stressed' and len(high_conf_memories) > 3:
+            rec = Recommendation(
+                user_id=user_id,
+                type='insight',
+                content="I notice you're feeling stressed. Based on what I know about you, taking a break might help. Would you like some suggestions?",
+                confidence=75.0,
+                based_on_memories=[m.id for m in high_conf_memories[:3]]
+            )
+            recommendations.append(rec)
+        
+        return recommendations
+    
+    async def save_recommendation(self, recommendation: Recommendation) -> Recommendation:
+        """Save a recommendation to database"""
+        rec_dict = recommendation.model_dump()
+        rec_dict['created_at'] = rec_dict['created_at'].isoformat()
+        if rec_dict.get('trigger_time'):
+            rec_dict['trigger_time'] = rec_dict['trigger_time'].isoformat()
+        
+        await self.recommendations_collection.insert_one(rec_dict)
+        return recommendation
+    
+    async def get_pending_recommendations(self, user_id: str) -> List[Recommendation]:
+        """Get pending recommendations for user"""
+        recs_data = await self.recommendations_collection.find(
+            {"user_id": user_id, "status": "pending"},
+            {"_id": 0}
+        ).to_list(10)
+        
+        recommendations = []
+        for rec_data in recs_data:
+            if isinstance(rec_data.get('created_at'), str):
+                rec_data['created_at'] = datetime.fromisoformat(rec_data['created_at'])
+            if rec_data.get('trigger_time') and isinstance(rec_data['trigger_time'], str):
+                rec_data['trigger_time'] = datetime.fromisoformat(rec_data['trigger_time'])
+            recommendations.append(Recommendation(**rec_data))
+        
+        return recommendations
+    
+    async def update_recommendation_status(self, rec_id: str, status: str):
+        """Update recommendation status (dismissed, completed, snoozed)"""
+        await self.recommendations_collection.update_one(
+            {"id": rec_id},
+            {"$set": {"status": status}}
+        )
+    
+    # ===== PHASE 4: SECURITY & PERMISSIONS =====
+    
+    async def get_user_permissions(self, user_id: str) -> UserPermissions:
+        """Get user's privacy permissions (create default if doesn't exist)"""
+        perms_data = await self.permissions_collection.find_one(
+            {"user_id": user_id},
+            {"_id": 0}
+        )
+        
+        if not perms_data:
+            # Create default permissions (all enabled)
+            perms = UserPermissions(user_id=user_id)
+            perms_dict = perms.model_dump()
+            perms_dict['created_at'] = perms_dict['created_at'].isoformat()
+            perms_dict['updated_at'] = perms_dict['updated_at'].isoformat()
+            await self.permissions_collection.insert_one(perms_dict)
+            return perms
+        
+        if isinstance(perms_data.get('created_at'), str):
+            perms_data['created_at'] = datetime.fromisoformat(perms_data['created_at'])
+        if isinstance(perms_data.get('updated_at'), str):
+            perms_data['updated_at'] = datetime.fromisoformat(perms_data['updated_at'])
+        
+        return UserPermissions(**perms_data)
+    
+    async def update_user_permissions(self, user_id: str, **permissions) -> UserPermissions:
+        """Update user's privacy permissions"""
+        await self.permissions_collection.update_one(
+            {"user_id": user_id},
+            {
+                "$set": {
+                    **permissions,
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                }
+            },
+            upsert=True
+        )
+        
+        return await self.get_user_permissions(user_id)
+    
+    async def delete_memory(self, user_id: str, memory_id: str) -> bool:
+        """Delete a specific memory (user control)"""
+        result = await self.memories_collection.delete_one({
+            "id": memory_id,
+            "user_id": user_id
+        })
+        return result.deleted_count > 0
+    
+    async def delete_all_memories(self, user_id: str, category: Optional[str] = None) -> int:
+        """Delete all memories for a user (optionally by category)"""
+        query = {"user_id": user_id}
+        if category:
+            query["category"] = category
+        
+        result = await self.memories_collection.delete_many(query)
+        return result.deleted_count
+    
+    async def export_user_data(self, user_id: str) -> Dict:
+        """Export all user data (GDPR compliance)"""
+        memories = await self.get_user_memories(user_id)
+        messages = await self.get_conversation_history(user_id, limit=1000)
+        permissions = await self.get_user_permissions(user_id)
+        
+        return {
+            "user_id": user_id,
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+            "memories": [m.model_dump() for m in memories],
+            "conversation_history": [msg.model_dump() for msg in messages],
+            "permissions": permissions.model_dump()
+        }
+
             {"_id": 0}
         ).sort("timestamp", -1).limit(limit).to_list(limit)
         
