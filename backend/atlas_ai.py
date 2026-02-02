@@ -16,6 +16,21 @@ from emergentintegrations.llm.embeddings import create_embedding
 # Use OpenAI embeddings via Emergent LLM Key instead of local models
 EMERGENT_LLM_KEY = os.environ.get('EMERGENT_LLM_KEY', '')
 
+def get_embedding(text: str) -> List[float]:
+    """Get embedding using OpenAI API via Emergent LLM Key"""
+    try:
+        embedding = create_embedding(
+            api_key=EMERGENT_LLM_KEY,
+            provider="openai",
+            model="text-embedding-3-small",
+            text=text
+        )
+        return embedding
+    except Exception as e:
+        print(f"Embedding error: {e}")
+        # Return a default zero vector if embedding fails
+        return [0.0] * 1536  # text-embedding-3-small dimension
+
 class EmotionalState(BaseModel):
     """Detected emotional state from user message"""
     sentiment: float  # -1.0 to 1.0
