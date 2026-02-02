@@ -498,6 +498,159 @@ class AtlasService:
         }
 
             {"_id": 0}
+
+    # ===== PHASE 5: ADVANCED LEARNING =====
+    
+    async def provide_memory_feedback(self, user_id: str, memory_id: str, feedback_type: str):
+        """User provides feedback on memory accuracy (Phase 5)"""
+        feedback = MemoryFeedback(
+            user_id=user_id,
+            memory_id=memory_id,
+            feedback_type=feedback_type
+        )
+        
+        feedback_dict = feedback.model_dump()
+        feedback_dict['created_at'] = feedback_dict['created_at'].isoformat()
+        await self.feedback_collection.insert_one(feedback_dict)
+        
+        # Update memory confidence based on feedback
+        memory_data = await self.memories_collection.find_one(
+            {"id": memory_id, "user_id": user_id},
+            {"_id": 0}
+        )
+        
+        if memory_data:
+            current_confidence = memory_data['confidence']
+            
+            if feedback_type == 'accurate':
+                # Boost confidence
+                new_confidence = min(100, current_confidence + 15)
+            elif feedback_type == 'inaccurate':
+                # Penalize confidence
+                new_confidence = max(0, current_confidence - 25)
+            elif feedback_type == 'outdated':
+                # Mark for update
+                new_confidence = max(0, current_confidence - 10)
+            else:
+                new_confidence = current_confidence
+            
+            await self.memories_collection.update_one(
+                {"id": memory_id},
+                {"$set": {"confidence": new_confidence}}
+            )
+        
+        return feedback
+    
+    async def discover_memory_connections(self, user_id: str, new_memory_id: str):
+        """Discover connections between memories (cross-context learning)"""
+        new_memory = await self.memories_collection.find_one(
+            {"id": new_memory_id, "user_id": user_id},
+            {"_id": 0}
+        )
+        
+        if not new_memory or not new_memory.get('embedding'):
+            return []
+        
+        # Find similar memories
+        all_memories = await self.memories_collection.find(
+            {"user_id": user_id, "id": {"$ne": new_memory_id}},
+            {"_id": 0}
+        ).to_list(1000)
+        
+        connections = []
+        for mem in all_memories:
+            if mem.get('embedding'):
+                # Calculate similarity
+                similarity = np.dot(new_memory['embedding'], mem['embedding']) / (
+                    np.linalg.norm(new_memory['embedding']) * np.linalg.norm(mem['embedding'])
+                )
+                
+                # Create connection if highly similar (>0.75)
+                if similarity > 0.75:
+                    connection_type = 'related'
+                    
+                    # Check if they contradict (different categories with similar content)
+                    if new_memory['category'] != mem['category']:
+                        connection_type = 'related'
+                    
+                    # Check if it's an update (same category, high similarity)
+                    if new_memory['category'] == mem['category'] and similarity > 0.9:
+                        connection_type = 'updates'
+                    
+                    connection = MemoryConnection(
+                        user_id=user_id,
+                        memory_id_1=new_memory_id,
+                        memory_id_2=mem['id'],
+                        similarity_score=float(similarity),
+                        connection_type=connection_type
+                    )
+                    
+                    conn_dict = connection.model_dump()
+                    conn_dict['created_at'] = conn_dict['created_at'].isoformat()
+                    await self.connections_collection.insert_one(conn_dict)
+                    connections.append(connection)
+        
+        return connections
+    
+    async def get_connected_memories(self, memory_id: str) -> List[Memory]:
+        """Get memories connected to a given memory"""
+        connections = await self.connections_collection.find(
+            {"$or": [{"memory_id_1": memory_id}, {"memory_id_2": memory_id}]},
+            {"_id": 0}
+        ).to_list(100)
+        
+        connected_memory_ids = []
+        for conn in connections:
+            if conn['memory_id_1'] == memory_id:
+                connected_memory_ids.append(conn['memory_id_2'])
+            else:
+                connected_memory_ids.append(conn['memory_id_1'])
+        
+        # Fetch connected memories
+        memories_data = await self.memories_collection.find(
+            {"id": {"$in": connected_memory_ids}},
+            {"_id": 0}
+        ).to_list(100)
+        
+        memories = []
+        for mem_data in memories_data:
+            if isinstance(mem_data.get('created_at'), str):
+                mem_data['created_at'] = datetime.fromisoformat(mem_data['created_at'])
+            if isinstance(mem_data.get('last_accessed'), str):
+                mem_data['last_accessed'] = datetime.fromisoformat(mem_data['last_accessed'])
+            memories.append(Memory(**mem_data))
+        
+        return memories
+    
+    async def adaptive_learning_update(self, user_id: str):
+        """Update confidence scores based on interaction patterns (adaptive learning)"""
+        # Get all memories
+        memories = await self.get_user_memories(user_id)
+        
+        for memory in memories:
+            # Get feedback count for this memory
+            feedback_count = await self.feedback_collection.count_documents({
+                "memory_id": memory.id,
+                "feedback_type": "accurate"
+            })
+            
+            # Get connection count (how integrated this memory is)
+            connection_count = await self.connections_collection.count_documents({
+                "$or": [{"memory_id_1": memory.id}, {"memory_id_2": memory.id}]
+            })
+            
+            # Adaptive boost for well-connected and validated memories
+            adaptive_boost = min(20, feedback_count * 5 + connection_count * 2)
+            
+            # Update confidence with adaptive learning
+            new_confidence = min(100, memory.confidence + adaptive_boost)
+            
+            if new_confidence != memory.confidence:
+                await self.memories_collection.update_one(
+                    {"id": memory.id},
+                    {"$set": {"confidence": new_confidence}}
+                )
+
         ).sort("timestamp", -1).limit(limit).to_list(limit)
         
         messages_data.reverse()  # Oldest first
