@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { AuthContext } from '@/App';
 import axios from 'axios';
+import { VoiceInput, VoiceOutput } from '@/components/VoiceComponents';
 
 function AtlasChat() {
   const navigate = useNavigate();
