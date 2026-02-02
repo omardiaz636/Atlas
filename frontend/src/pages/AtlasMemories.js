@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Brain, TrendingUp, Heart, Star, Zap, Trash2 } from 'lucide-react';
+import { ArrowLeft, Brain, TrendingUp, Heart, Star, Zap, Trash2, ThumbsUp, ThumbsDown, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { AuthContext } from '@/App';
 import axios from 'axios';
