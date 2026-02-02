@@ -250,6 +250,7 @@ function AtlasChat() {
                 }
               }}
             />
+            <VoiceInput onTranscript={handleVoiceTranscript} disabled={sending} />
             <Button
               data-testid="send-atlas-message-btn"
               type="submit"
