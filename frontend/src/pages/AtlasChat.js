@@ -169,6 +169,7 @@ function AtlasChat() {
             >
               <Settings size={20} />
             </Button>
+            <VoiceOutput enabled={voiceEnabled} onToggle={() => setVoiceEnabled(!voiceEnabled)} />
           </div>
         </div>
       </div>
