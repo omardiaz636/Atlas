@@ -107,6 +107,20 @@ function AtlasChat() {
     }
   };
 
+  const handleVoiceTranscript = (transcript) => {
+    setInputMessage(prev => prev + ' ' + transcript);
+  };
+
+  // Auto-speak AI responses when voice is enabled
+  useEffect(() => {
+    if (voiceEnabled && messages.length > 0) {
+      const lastMessage = messages[messages.length - 1];
+      if (lastMessage.role === 'assistant' && window.atlasSpeak) {
+        window.atlasSpeak(lastMessage.content);
+      }
+    }
+  }, [messages, voiceEnabled]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F5F7FA' }}>
