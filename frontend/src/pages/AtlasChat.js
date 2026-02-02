@@ -311,3 +311,83 @@ function AtlasMessageBubble({ message }) {
 }
 
 export default AtlasChat;
+
+
+function RecommendationCard({ recommendation, onAction }) {
+  const getTypeIcon = (type) => {
+    switch (type) {
+      case 'reminder': return <Clock size={20} />;
+      case 'suggestion': return <Sparkles size={20} />;
+      case 'insight': return <Brain size={20} />;
+      default: return <Info size={20} />;
+    }
+  };
+
+  const getTypeColor = (type) => {
+    switch (type) {
+      case 'reminder': return '#F59E0B';
+      case 'suggestion': return '#8B5CF6';
+      case 'insight': return '#10B981';
+      default: return '#667eea';
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 0.95 }}
+      exit={{ opacity: 0, scale: 0.95 }}
+      className="bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-2xl p-4 shadow-sm"
+      data-testid={`recommendation-${recommendation.id}`}
+    >
+      <div className="flex items-start gap-3">
+        <div className="p-2 rounded-full" style={{ backgroundColor: `${getTypeColor(recommendation.type)}20`, color: getTypeColor(recommendation.type) }}>
+          {getTypeIcon(recommendation.type)}
+        </div>
+        <div className="flex-1">
+          <div className="flex items-center gap-2 mb-2">
+            <span className="text-xs font-medium px-2 py-1 rounded-full" style={{ backgroundColor: `${getTypeColor(recommendation.type)}20`, color: getTypeColor(recommendation.type) }}>
+              {recommendation.type}
+            </span>
+            <span className="text-xs" style={{ color: '#64748B' }}>
+              {Math.round(recommendation.confidence)}% confidence
+            </span>
+          </div>
+          <p className="text-sm mb-3" style={{ color: '#2D3748' }}>{recommendation.content}</p>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              onClick={() => onAction(recommendation.id, 'completed')}
+              className="rounded-full text-xs"
+              style={{ background: getTypeColor(recommendation.type) }}
+              data-testid={`recommendation-complete-${recommendation.id}`}
+            >
+              <Check size={14} className="mr-1" />
+              Got it
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onAction(recommendation.id, 'snoozed')}
+              className="rounded-full text-xs"
+              data-testid={`recommendation-snooze-${recommendation.id}`}
+            >
+              <Clock size={14} className="mr-1" />
+              Later
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => onAction(recommendation.id, 'dismissed')}
+              className="rounded-full text-xs"
+              data-testid={`recommendation-dismiss-${recommendation.id}`}
+            >
+              <X size={14} className="mr-1" />
+              Dismiss
+            </Button>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
