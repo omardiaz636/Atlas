@@ -456,6 +456,11 @@ async def atlas_chat(request: AtlasChatRequest, current_user: User = Depends(get
         referenced_memories=memory_ids
     )
     
+    # Generate proactive recommendations (Phase 3)
+    recommendations = await atlas_service.generate_recommendations(current_user.id, emotional_state)
+    for rec in recommendations:
+        await atlas_service.save_recommendation(rec)
+    
     # Build confidence note
     confidence_note = None
     if high_conf_memories:
