@@ -15,6 +15,7 @@ function AtlasChat() {
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [emotionalState, setEmotionalState] = useState(null);
+  const [recommendations, setRecommendations] = useState([]);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
