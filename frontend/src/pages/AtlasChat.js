@@ -185,8 +185,8 @@ function AtlasChat() {
                 <Brain size={48} className="text-white" />
               </div>
               <h2 className="text-2xl font-medium mb-2" style={{ color: '#2D3748' }}>Hey {user?.name}! 👋</h2>
-              <p className="text-lg mb-4" style={{ color: '#64748B' }}>I'm Atlas, your personal AI that learns about you over time.</p>
-              <p className="text-sm" style={{ color: '#64748B' }}>Share anything - I'll remember what matters and adapt to how you're feeling.</p>
+              <p className="text-lg mb-4" style={{ color: '#64748B' }}>I&apos;m Atlas, your personal AI that learns about you over time.</p>
+              <p className="text-sm" style={{ color: '#64748B' }}>Share anything - I&apos;ll remember what matters and adapt to how you&apos;re feeling.</p>
             </div>
           ) : (
             <div className="space-y-6">
