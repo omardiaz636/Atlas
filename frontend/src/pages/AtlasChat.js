@@ -20,6 +20,7 @@ function AtlasChat() {
 
   useEffect(() => {
     fetchHistory();
+    fetchRecommendations();
   }, []);
 
   useEffect(() => {
