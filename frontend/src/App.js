@@ -89,6 +89,7 @@ function App() {
             <Route path="/chat/:memorialId" element={user ? <Chat /> : <Navigate to="/auth" />} />
             <Route path="/atlas" element={user ? <AtlasChat /> : <Navigate to="/auth" />} />
             <Route path="/atlas/memories" element={user ? <AtlasMemories /> : <Navigate to="/auth" />} />
+            <Route path="/atlas/settings" element={user ? <AtlasSettings /> : <Navigate to="/auth" />} />
           </Routes>
         </BrowserRouter>
       </div>
