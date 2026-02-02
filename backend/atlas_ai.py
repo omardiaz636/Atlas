@@ -72,6 +72,26 @@ class UserPermissions(BaseModel):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+class MemoryFeedback(BaseModel):
+    """User feedback on memory accuracy"""
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    memory_id: str
+    feedback_type: str  # accurate, inaccurate, outdated
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class MemoryConnection(BaseModel):
+    """Connection between related memories"""
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    memory_id_1: str
+    memory_id_2: str
+    similarity_score: float
+    connection_type: str  # related, contradicts, updates
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
 class MemoryCreate(BaseModel):
     content: str
     category: str
