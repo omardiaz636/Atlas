@@ -350,34 +350,38 @@ function RecommendationCard({ recommendation, onAction }) {
     }
   };
 
+  const typeColor = getTypeColor(recommendation.type);
+  const bgColor = typeColor + '20';
+  const confPercent = Math.round(recommendation.confidence);
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.95 }}
       className="bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-2xl p-4 shadow-sm"
       data-testid={`recommendation-${recommendation.id}`}
     >
       <div className="flex items-start gap-3">
-        <div className="p-2 rounded-full" style={{ backgroundColor: `${getTypeColor(recommendation.type)}20`, color: getTypeColor(recommendation.type) }}>
+        <div className="p-2 rounded-full" style={{ backgroundColor: bgColor, color: typeColor }}>
           {getTypeIcon(recommendation.type)}
         </div>
         <div className="flex-1">
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-xs font-medium px-2 py-1 rounded-full" style={{ backgroundColor: `${getTypeColor(recommendation.type)}20`, color: getTypeColor(recommendation.type) }}>
+            <span className="text-xs font-medium px-2 py-1 rounded-full" style={{ backgroundColor: bgColor, color: typeColor }}>
               {recommendation.type}
             </span>
-            <span className="text-xs" style={{ color: '#64748B' }}>
-              {Math.round(recommendation.confidence)}% confidence
+            <span className="text-xs text-gray-500">
+              {confPercent}% confidence
             </span>
           </div>
-          <p className="text-sm mb-3" style={{ color: '#2D3748' }}>{recommendation.content}</p>
+          <p className="text-sm mb-3 text-gray-800">{recommendation.content}</p>
           <div className="flex gap-2">
             <Button
               size="sm"
               onClick={() => onAction(recommendation.id, 'completed')}
-              className="rounded-full text-xs"
-              style={{ background: getTypeColor(recommendation.type) }}
+              className="rounded-full text-xs text-white"
+              style={{ backgroundColor: typeColor }}
               data-testid={`recommendation-complete-${recommendation.id}`}
             >
               <Check size={14} className="mr-1" />
