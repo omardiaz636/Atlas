@@ -143,7 +143,14 @@ function AtlasMemories() {
         ) : (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredMemories.map((memory) => (
-              <MemoryCard key={memory.id} memory={memory} getCategoryIcon={getCategoryIcon} getCategoryColor={getCategoryColor} getConfidenceLabel={getConfidenceLabel} />
+              <MemoryCard 
+                key={memory.id} 
+                memory={memory} 
+                getCategoryIcon={getCategoryIcon} 
+                getCategoryColor={getCategoryColor} 
+                getConfidenceLabel={getConfidenceLabel}
+                onDelete={handleDeleteMemory}
+              />
             ))}
           </div>
         )}
