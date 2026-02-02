@@ -229,20 +229,22 @@ function MemorialDialog({ formData, setFormData, handlePhotoChange, handleSubmit
           />
         </div>
         <div>
-          <Label htmlFor="photo">Photo</Label>
+          <Label htmlFor="photo">Photo (JPEG, PNG, or WEBP)</Label>
           <Input
             id="photo"
             data-testid="memorial-photo-input"
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/jpg,image/webp"
             onChange={handlePhotoChange}
-            required
             className="rounded-xl"
           />
-          {formData.photo && (
+          {formData.photo ? (
             <div className="mt-2">
               <img src={formData.photo} alt="Preview" className="w-32 h-32 object-cover rounded-xl" />
+              <p className="text-xs mt-1" style={{ color: '#5D7B6F' }}>✓ Photo uploaded</p>
             </div>
+          ) : (
+            <p className="text-xs mt-1" style={{ color: '#64748B' }}>Please select a photo of your loved one</p>
           )}
         </div>
         <Button
