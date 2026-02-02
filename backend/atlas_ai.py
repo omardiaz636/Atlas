@@ -226,6 +226,9 @@ class AtlasService:
         
         await self.memories_collection.insert_one(memory_dict)
         
+        # Phase 5: Discover connections with existing memories
+        await self.discover_memory_connections(user_id, memory.id)
+        
         return memory
     
     async def search_memories(self, user_id: str, query: str, top_k: int = 5, 
