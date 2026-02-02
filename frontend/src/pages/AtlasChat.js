@@ -43,6 +43,24 @@ function AtlasChat() {
     }
   };
 
+  const fetchRecommendations = async () => {
+    try {
+      const response = await axios.get(`${API}/atlas/recommendations`);
+      setRecommendations(response.data);
+    } catch (error) {
+      console.error('Error fetching recommendations:', error);
+    }
+  };
+
+  const handleRecommendationAction = async (recId, status) => {
+    try {
+      await axios.post(`${API}/atlas/recommendations/${recId}/action`, { status });
+      setRecommendations(prev => prev.filter(r => r.id !== recId));
+    } catch (error) {
+      console.error('Error updating recommendation:', error);
+    }
+  };
+
   const handleSend = async (e) => {
     e.preventDefault();
     if (!inputMessage.trim() || sending) return;
