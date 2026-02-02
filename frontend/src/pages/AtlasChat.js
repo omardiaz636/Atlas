@@ -186,7 +186,7 @@ function AtlasChat() {
             <div className="container max-w-4xl mx-auto px-6 py-2">
               <p className="text-sm flex items-center gap-2" style={{ color: '#64748B' }}>
                 <Info size={14} />
-                Atlas detected you're feeling <span className="font-medium">{emotionalState.emotion}</span>
+                Atlas detected you&apos;re feeling <span className="font-medium">{emotionalState.emotion}</span>
               </p>
             </div>
           </motion.div>
