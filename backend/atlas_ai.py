@@ -250,7 +250,7 @@ class AtlasService:
     async def search_memories(self, user_id: str, query: str, top_k: int = 5, 
                              min_confidence: float = 30.0) -> List[Memory]:
         """Search memories using semantic similarity"""
-        query_embedding = embedding_model.encode(query).tolist()
+        query_embedding = get_embedding(query)
         
         memories_data = await self.memories_collection.find(
             {"user_id": user_id},
