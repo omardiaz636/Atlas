@@ -6,7 +6,7 @@ from datetime import datetime
 from PIL import Image
 
 class MemorialChatbotAPITester:
-    def __init__(self, base_url="https://beloved-connect-1.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://memory-chat-15.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.token = None
         self.user_id = None
