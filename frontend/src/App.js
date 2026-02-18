@@ -69,8 +69,14 @@ function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-lg text-muted-foreground">Loading...</div>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F4FBF9' }}>
+        <div className="text-center">
+          <img src="/logos/atlas-logo.png" alt="ATLAS AI" className="h-12 mx-auto mb-4 animate-pulse" />
+          <div 
+            className="w-8 h-8 mx-auto border-4 rounded-full animate-spin"
+            style={{ borderColor: '#79C6B6', borderTopColor: 'transparent' }}
+          />
+        </div>
       </div>
     );
   }
