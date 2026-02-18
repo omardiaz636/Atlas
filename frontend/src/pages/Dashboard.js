@@ -94,7 +94,7 @@ function Dashboard() {
               <img 
                 src="/logos/atlas-logo.png" 
                 alt="ATLAS AI" 
-                className="h-10"
+                className="h-5"
                 data-testid="atlas-logo-dashboard"
               />
             </div>

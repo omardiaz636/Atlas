@@ -31,7 +31,7 @@ function Landing() {
           <img 
             src="/logos/atlas-logo.png" 
             alt="ATLAS AI" 
-            className="h-16 md:h-20"
+            className="h-8 md:h-10"
             data-testid="atlas-logo-landing"
           />
         </motion.div>

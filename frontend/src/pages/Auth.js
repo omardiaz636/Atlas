@@ -47,7 +47,7 @@ function Auth() {
             <img 
               src="/logos/atlas-logo.png" 
               alt="ATLAS AI" 
-              className="h-12"
+              className="h-6"
               data-testid="atlas-logo-auth"
             />
           </div>

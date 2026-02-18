@@ -116,7 +116,7 @@ function Chat() {
               <img 
                 src="/logos/atlas-icon.png" 
                 alt="Back to ATLAS" 
-                className="w-8 h-8"
+                className="w-5 h-5"
                 data-testid="atlas-icon-chat"
               />
             </Button>
@@ -151,7 +151,7 @@ function Chat() {
               <img 
                 src="/logos/atlas-icon.png" 
                 alt="ATLAS" 
-                className="w-16 h-16 mx-auto mb-4 opacity-50"
+                className="w-8 h-8 mx-auto mb-4 opacity-50"
               />
               <p className="text-base mb-2" style={{ color: '#0F2E29' }}>Start the conversation</p>
               <p className="text-sm" style={{ color: '#1F5A4E' }}>Say hello to {memorial?.name}...</p>
