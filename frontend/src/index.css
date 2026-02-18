@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Lato:wght@300;400;700&family=Playfair+Display:ital@0;1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,19 +6,35 @@
 
 @layer base {
   :root {
-    --background: 250 249 246;
-    --foreground: 45 55 72;
-    --primary: 93 123 111;
+    /* ATLAS AI Brand Colors */
+    --background: 244 251 249;  /* #F4FBF9 - Light Background */
+    --foreground: 15 46 41;     /* #0F2E29 - Text Dark */
+    --primary: 95 175 159;      /* #5FAF9F - Primary */
     --primary-foreground: 255 255 255;
-    --secondary: 232 228 217;
-    --secondary-foreground: 44 62 80;
-    --accent: 143 169 188;
+    --secondary: 121 198 182;   /* #79C6B6 - Accent */
+    --secondary-foreground: 255 255 255;
+    --accent: 31 90 78;         /* #1F5A4E - Dark Accent */
     --accent-foreground: 255 255 255;
-    --muted: 100 116 139;
-    --muted-foreground: 100 116 139;
-    --border: 226 232 240;
-    --ring: 93 123 111;
-    --radius: 0.5rem;
+    --muted: 203 226 220;
+    --muted-foreground: 31 90 78;
+    --border: 203 226 220;
+    --ring: 95 175 159;
+    --radius: 0.75rem;
+  }
+  
+  .dark {
+    --background: 15 46 41;
+    --foreground: 244 251 249;
+    --primary: 95 175 159;
+    --primary-foreground: 15 46 41;
+    --secondary: 121 198 182;
+    --secondary-foreground: 15 46 41;
+    --accent: 121 198 182;
+    --accent-foreground: 15 46 41;
+    --muted: 31 90 78;
+    --muted-foreground: 203 226 220;
+    --border: 31 90 78;
+    --ring: 121 198 182;
   }
 }
 
@@ -28,15 +44,34 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Lato', sans-serif;
-    background-color: #FAF9F6 !important;
+    font-family: 'Inter', sans-serif;
+    background-color: #F4FBF9;
   }
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Cormorant Garamond', serif;
+    font-family: 'Poppins', sans-serif;
   }
 }
 
+/* Glassmorphism utilities */
 @layer utilities {
+  .glass {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+  
+  .glass-dark {
+    background: rgba(31, 90, 78, 0.3);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(121, 198, 182, 0.2);
+  }
+  
+  .gradient-atlas {
+    background: linear-gradient(135deg, #79C6B6 0%, #5FAF9F 50%, #1F5A4E 100%);
+  }
+  
   .text-balance {
     text-wrap: balance;
   }
