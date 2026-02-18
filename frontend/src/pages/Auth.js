@@ -5,7 +5,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AuthContext } from '@/App';
 import axios from 'axios';
-import { Leaf } from 'lucide-react';
 
 function Auth() {
   const [isLogin, setIsLogin] = useState(true);
@@ -35,32 +34,38 @@ function Auth() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-6" style={{ backgroundColor: '#FAF9F6' }}>
+    <div className="min-h-screen flex items-center justify-center px-6" style={{ backgroundColor: '#F4FBF9' }}>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7 }}
         className="w-full max-w-md"
       >
-        <div className="bg-white border rounded-2xl shadow-sm p-8" style={{ borderColor: 'rgba(226, 232, 240, 0.6)' }}>
+        <div className="glass rounded-2xl shadow-lg p-8">
           {/* Logo */}
           <div className="flex justify-center mb-6">
-            <div className="p-3 rounded-full" style={{ backgroundColor: 'rgba(93, 123, 111, 0.1)' }}>
-              <Leaf size={32} style={{ color: '#5D7B6F' }} />
-            </div>
+            <img 
+              src="/logos/atlas-logo.png" 
+              alt="ATLAS AI" 
+              className="h-12"
+              data-testid="atlas-logo-auth"
+            />
           </div>
 
-          <h2 className="text-4xl md:text-5xl font-normal leading-tight text-center mb-2" style={{ color: '#2D3748' }}>
-            {isLogin ? 'Welcome Back' : 'Begin Here'}
+          <h2 
+            className="text-3xl md:text-4xl font-semibold leading-tight text-center mb-2" 
+            style={{ color: '#0F2E29', fontFamily: 'Poppins, sans-serif' }}
+          >
+            {isLogin ? 'Welcome Back' : 'Get Started'}
           </h2>
-          <p className="text-center mb-8" style={{ color: '#64748B' }}>
-            {isLogin ? 'Continue your journey of remembrance' : 'Create a space for connection'}
+          <p className="text-center mb-8" style={{ color: '#1F5A4E' }}>
+            {isLogin ? 'Sign in to continue' : 'Create your account'}
           </p>
 
           <form data-testid="auth-form" onSubmit={handleSubmit} className="space-y-4">
             {!isLogin && (
               <div>
-                <Label htmlFor="name" className="text-sm" style={{ color: '#2D3748' }}>Name</Label>
+                <Label htmlFor="name" className="text-sm" style={{ color: '#0F2E29' }}>Name</Label>
                 <Input
                   id="name"
                   data-testid="name-input"
@@ -68,17 +73,17 @@ function Auth() {
                   value={formData.name}
                   onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                   required={!isLogin}
-                  className="mt-1 rounded-xl transition-all"
+                  className="mt-1 rounded-xl transition-all focus:ring-2"
                   style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.5)',
-                    borderColor: 'rgba(226, 232, 240, 0.6)'
+                    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+                    borderColor: 'rgba(121, 198, 182, 0.3)'
                   }}
                 />
               </div>
             )}
 
             <div>
-              <Label htmlFor="email" className="text-sm" style={{ color: '#2D3748' }}>Email</Label>
+              <Label htmlFor="email" className="text-sm" style={{ color: '#0F2E29' }}>Email</Label>
               <Input
                 id="email"
                 data-testid="email-input"
@@ -86,16 +91,16 @@ function Auth() {
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 required
-                className="mt-1 rounded-xl transition-all"
+                className="mt-1 rounded-xl transition-all focus:ring-2"
                 style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.5)',
-                  borderColor: 'rgba(226, 232, 240, 0.6)'
+                  backgroundColor: 'rgba(255, 255, 255, 0.7)',
+                  borderColor: 'rgba(121, 198, 182, 0.3)'
                 }}
               />
             </div>
 
             <div>
-              <Label htmlFor="password" className="text-sm" style={{ color: '#2D3748' }}>Password</Label>
+              <Label htmlFor="password" className="text-sm" style={{ color: '#0F2E29' }}>Password</Label>
               <Input
                 id="password"
                 data-testid="password-input"
@@ -103,10 +108,10 @@ function Auth() {
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 required
-                className="mt-1 rounded-xl transition-all"
+                className="mt-1 rounded-xl transition-all focus:ring-2"
                 style={{
-                  backgroundColor: 'rgba(255, 255, 255, 0.5)',
-                  borderColor: 'rgba(226, 232, 240, 0.6)'
+                  backgroundColor: 'rgba(255, 255, 255, 0.7)',
+                  borderColor: 'rgba(121, 198, 182, 0.3)'
                 }}
               />
             </div>
@@ -121,8 +126,11 @@ function Auth() {
               data-testid="submit-btn"
               type="submit"
               disabled={loading}
-              className="w-full rounded-full px-8 py-6 text-lg font-medium shadow-sm transition-all duration-300"
-              style={{ backgroundColor: '#5D7B6F', color: 'white' }}
+              className="w-full rounded-full px-8 py-6 text-lg font-medium shadow-md transition-all duration-300 hover:shadow-lg"
+              style={{ 
+                background: 'linear-gradient(135deg, #79C6B6 0%, #5FAF9F 50%, #1F5A4E 100%)',
+                color: 'white' 
+              }}
             >
               {loading ? 'Please wait...' : isLogin ? 'Sign In' : 'Create Account'}
             </Button>
@@ -135,8 +143,8 @@ function Auth() {
                 setIsLogin(!isLogin);
                 setError('');
               }}
-              className="text-sm hover:underline"
-              style={{ color: '#5D7B6F' }}
+              className="text-sm hover:underline transition-colors"
+              style={{ color: '#5FAF9F' }}
             >
               {isLogin ? "Don't have an account? Sign up" : 'Already have an account? Sign in'}
             </button>
