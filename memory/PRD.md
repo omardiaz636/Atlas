@@ -161,7 +161,7 @@ ATLAS AI is a memory-driven AI companion that creates authentic personas based o
 
 ## Features
 
-### ✅ Implemented (Dec 2025)
+### ✅ Implemented (Dec 2025 - Mar 2025)
 
 #### Core Features
 - User authentication (signup/login/logout)
@@ -169,17 +169,18 @@ ATLAS AI is a memory-driven AI companion that creates authentic personas based o
 - Profile management (list, view, delete)
 - Chat with AI persona
 
-#### Memory Sources System (NEW)
-- Add memory sources (5 types):
-  - **Contacts** - Contact info and relationships
-  - **Chats/Messages** - Paste conversations
+#### Memory Sources in Profile Form (NEW - Mar 2025)
+- Profile creation form includes all 5 memory source types:
+  - **Contacts** - Add contact details, relationships
+  - **Chats/Messages** - Paste conversations, text messages, emails
   - **Photos/Videos** - Upload media files
   - **Voice Notes** - Upload audio recordings
-  - **Important Events** - Manual event entries
-- View all sources per profile
-- Delete individual sources
+  - **Important Events** - Describe memories, milestones
+- Accordion-style UI for easy organization
+- "Content added" indicators on each section
+- "What Atlas will learn" info box
 
-#### Personality Derivation (NEW)
+#### Personality Derivation (Auto)
 - Auto-analyze text content for:
   - Communication style (formal/casual/humorous)
   - Emotional tone (warm/caring/nostalgic)
@@ -188,11 +189,18 @@ ATLAS AI is a memory-driven AI companion that creates authentic personas based o
 - NLP-based emotion detection
 - Semantic search for relevant memories
 
-#### Memory-Based Chat (NEW)
+#### Memory-Based Chat
 - Chat uses DerivedPersonality traits
 - Retrieves relevant ExtractedMemories
-- Detects user emotion in real-time
+- Detects user emotion in real-time (grief, stress, nostalgia, etc.)
 - Responses grounded in real data
+- Uses common phrases from memory sources
+
+#### "How Atlas Works" Info Section
+- Communication Style card
+- Emotional Tone card
+- Shared Memories card
+- Common Phrases card
 
 ### Memory by Proxy (Partial)
 - Database structure for contributors
