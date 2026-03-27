@@ -1,12 +1,11 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, LogOut, Trash2, MessageCircle } from 'lucide-react';
+import { Plus, LogOut, Trash2, MessageCircle, Database } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { AuthContext } from '@/App';
 import axios from 'axios';
 
@@ -14,7 +13,7 @@ function Dashboard() {
   const [memorials, setMemorials] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showDialog, setShowDialog] = useState(false);
-  const [formData, setFormData] = useState({ name: '', relationship: '', description: '', photo: null });
+  const [formData, setFormData] = useState({ name: '', relationship: '', photo: null });
   const [uploading, setUploading] = useState(false);
   const { user, logout, API } = useContext(AuthContext);
   const navigate = useNavigate();
@@ -59,11 +58,10 @@ function Dashboard() {
       await axios.post(`${API}/memorials`, {
         name: formData.name,
         relationship: formData.relationship,
-        description: formData.description,
         photo_base64
       });
       setShowDialog(false);
-      setFormData({ name: '', relationship: '', description: '', photo: null });
+      setFormData({ name: '', relationship: '', photo: null });
       fetchMemorials();
     } catch (error) {
       console.error('Error creating profile:', error);
@@ -143,7 +141,7 @@ function Dashboard() {
                     Create Your First Profile
                   </h2>
                   <p className="mb-8" style={{ color: '#1F5A4E' }}>
-                    Add a photo and describe someone's personality to start chatting.
+                    Add a photo and start adding memory sources to build an authentic AI persona.
                   </p>
                   <Dialog open={showDialog} onOpenChange={setShowDialog}>
                     <DialogTrigger asChild>
@@ -209,6 +207,7 @@ function Dashboard() {
                       memorial={memorial}
                       onDelete={handleDelete}
                       onChat={() => navigate(`/chat/${memorial.id}`)}
+                      onMemories={() => navigate(`/memories/${memorial.id}`)}
                     />
                   ))}
                 </div>
@@ -232,7 +231,7 @@ function ProfileDialog({ formData, setFormData, handlePhotoChange, handleSubmit,
           Create Profile
         </DialogTitle>
         <DialogDescription className="text-sm" style={{ color: '#1F5A4E' }}>
-          Add a photo and describe the person's personality.
+          Add a photo and basic info. You'll add memory sources next to build their personality.
         </DialogDescription>
       </DialogHeader>
       <form data-testid="memorial-form" onSubmit={handleSubmit} className="space-y-4 mt-4">
@@ -259,19 +258,6 @@ function ProfileDialog({ formData, setFormData, handlePhotoChange, handleSubmit,
             required
             className="rounded-xl"
             style={{ borderColor: 'rgba(121, 198, 182, 0.3)' }}
-          />
-        </div>
-        <div>
-          <Label htmlFor="description" style={{ color: '#0F2E29' }}>Personality Description</Label>
-          <Textarea
-            id="description"
-            data-testid="memorial-description-input"
-            value={formData.description}
-            onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            placeholder="Describe their personality, speaking style, interests..."
-            className="rounded-xl"
-            style={{ borderColor: 'rgba(121, 198, 182, 0.3)' }}
-            rows={3}
           />
         </div>
         <div>
@@ -311,7 +297,7 @@ function ProfileDialog({ formData, setFormData, handlePhotoChange, handleSubmit,
   );
 }
 
-function ProfileCard({ memorial, onDelete, onChat }) {
+function ProfileCard({ memorial, onDelete, onChat, onMemories }) {
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
@@ -333,31 +319,41 @@ function ProfileCard({ memorial, onDelete, onChat }) {
         >
           {memorial.name}
         </h3>
-        <p className="text-sm mb-3" style={{ color: '#5FAF9F' }}>{memorial.relationship}</p>
-        {memorial.description && (
-          <p className="text-sm mb-4 line-clamp-2" style={{ color: '#1F5A4E' }}>{memorial.description}</p>
-        )}
-        <div className="flex gap-2">
+        <p className="text-sm mb-4" style={{ color: '#5FAF9F' }}>{memorial.relationship}</p>
+        
+        <div className="flex flex-col gap-2">
+          <div className="flex gap-2">
+            <Button
+              data-testid={`chat-btn-${memorial.id}`}
+              onClick={onChat}
+              className="flex-1 rounded-full font-medium"
+              style={{ 
+                background: 'linear-gradient(135deg, #79C6B6 0%, #5FAF9F 50%, #1F5A4E 100%)',
+                color: 'white' 
+              }}
+            >
+              <MessageCircle size={16} className="mr-2" />
+              Chat
+            </Button>
+            <Button
+              data-testid={`delete-btn-${memorial.id}`}
+              onClick={() => onDelete(memorial.id)}
+              variant="outline"
+              className="rounded-full"
+              style={{ borderColor: 'rgba(121, 198, 182, 0.4)', color: '#1F5A4E' }}
+            >
+              <Trash2 size={16} />
+            </Button>
+          </div>
           <Button
-            data-testid={`chat-btn-${memorial.id}`}
-            onClick={onChat}
-            className="flex-1 rounded-full font-medium"
-            style={{ 
-              background: 'linear-gradient(135deg, #79C6B6 0%, #5FAF9F 50%, #1F5A4E 100%)',
-              color: 'white' 
-            }}
-          >
-            <MessageCircle size={16} className="mr-2" />
-            Chat
-          </Button>
-          <Button
-            data-testid={`delete-btn-${memorial.id}`}
-            onClick={() => onDelete(memorial.id)}
+            data-testid={`memories-btn-${memorial.id}`}
+            onClick={onMemories}
             variant="outline"
-            className="rounded-full"
-            style={{ borderColor: 'rgba(121, 198, 182, 0.4)', color: '#1F5A4E' }}
+            className="w-full rounded-full font-medium"
+            style={{ borderColor: 'rgba(121, 198, 182, 0.4)', color: '#5FAF9F' }}
           >
-            <Trash2 size={16} />
+            <Database size={16} className="mr-2" />
+            Memory Sources
           </Button>
         </div>
       </div>

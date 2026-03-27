@@ -9,6 +9,7 @@ import Landing from './pages/Landing';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import Chat from './pages/Chat';
+import MemorySources from './pages/MemorySources';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -90,6 +91,7 @@ function App() {
             <Route path="/auth" element={user ? <Navigate to="/dashboard" /> : <Auth />} />
             <Route path="/dashboard" element={user ? <Dashboard /> : <Navigate to="/auth" />} />
             <Route path="/chat/:memorialId" element={user ? <Chat /> : <Navigate to="/auth" />} />
+            <Route path="/memories/:memorialId" element={user ? <MemorySources /> : <Navigate to="/auth" />} />
           </Routes>
         </BrowserRouter>
       </div>

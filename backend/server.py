@@ -7,14 +7,18 @@ import os
 import logging
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict, EmailStr
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Any
 import uuid
 from datetime import datetime, timezone, timedelta
 from passlib.context import CryptContext
 from jose import JWTError, jwt
 from emergentintegrations.llm.chat import LlmChat, UserMessage, ImageContent
 import base64
-from atlas_ai import AtlasService, EmotionalState, Memory, AtlasMessage, MemoryCreate, Recommendation, UserPermissions, MemoryFeedback, MemoryConnection
+from atlas_ai import (
+    AtlasService, EmotionalState, Memory, AtlasMessage, MemoryCreate, 
+    Recommendation, UserPermissions, MemoryFeedback, MemoryConnection,
+    MemorySource, MemorySourceCreate, ExtractedMemory, DerivedPersonality, MemoryContributor
+)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -63,6 +67,7 @@ class Token(BaseModel):
     token_type: str = "bearer"
     user: User
 
+# Memorial model - REMOVED description field
 class Memorial(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -70,21 +75,20 @@ class Memorial(BaseModel):
     name: str
     relationship: str
     photo_base64: str
-    description: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
+# Memorial create - REMOVED description field
 class MemorialCreate(BaseModel):
     name: str
     relationship: str
     photo_base64: str
-    description: Optional[str] = None
 
 class Message(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     memorial_id: str
     user_id: str
-    role: str  # "user" or "assistant"
+    role: str
     content: str
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
@@ -131,16 +135,14 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
 # Routes
 @api_router.get("/")
 async def root():
-    return {"message": "Memorial Chatbot API"}
+    return {"message": "Atlas Memory Engine API"}
 
 @api_router.post("/auth/signup", response_model=Token)
 async def signup(user_data: UserCreate):
-    # Check if user exists
     existing_user = await db.users.find_one({"email": user_data.email})
     if existing_user:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Email already registered")
     
-    # Create user
     user = User(
         email=user_data.email,
         name=user_data.name
@@ -152,7 +154,6 @@ async def signup(user_data: UserCreate):
     
     await db.users.insert_one(user_dict)
     
-    # Create token
     access_token = create_access_token({"sub": user.id})
     
     return Token(access_token=access_token, user=user)
@@ -178,14 +179,15 @@ async def login(credentials: UserLogin):
 async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
+# ===== MEMORIAL/PROFILE ENDPOINTS =====
+
 @api_router.post("/memorials", response_model=Memorial)
 async def create_memorial(memorial_data: MemorialCreate, current_user: User = Depends(get_current_user)):
     memorial = Memorial(
         user_id=current_user.id,
         name=memorial_data.name,
         relationship=memorial_data.relationship,
-        photo_base64=memorial_data.photo_base64,
-        description=memorial_data.description
+        photo_base64=memorial_data.photo_base64
     )
     
     memorial_dict = memorial.model_dump()
@@ -202,6 +204,8 @@ async def get_memorials(current_user: User = Depends(get_current_user)):
     for memorial in memorials:
         if isinstance(memorial.get('created_at'), str):
             memorial['created_at'] = datetime.fromisoformat(memorial['created_at'])
+        # Remove description if it exists in old data (backward compatibility)
+        memorial.pop('description', None)
     
     return memorials
 
@@ -214,6 +218,9 @@ async def get_memorial(memorial_id: str, current_user: User = Depends(get_curren
     if isinstance(memorial_data.get('created_at'), str):
         memorial_data['created_at'] = datetime.fromisoformat(memorial_data['created_at'])
     
+    # Remove description if it exists (backward compatibility)
+    memorial_data.pop('description', None)
+    
     return Memorial(**memorial_data)
 
 @api_router.delete("/memorials/{memorial_id}")
@@ -222,10 +229,85 @@ async def delete_memorial(memorial_id: str, current_user: User = Depends(get_cur
     if result.deleted_count == 0:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memorial not found")
     
-    # Delete associated messages
+    # Delete associated data
     await db.messages.delete_many({"memorial_id": memorial_id})
+    await db.memory_sources.delete_many({"memorial_id": memorial_id})
+    await db.extracted_memories.delete_many({"memorial_id": memorial_id})
     
-    return {"message": "Memorial deleted successfully"}
+    return {"message": "Profile deleted successfully"}
+
+# ===== MEMORY SOURCES ENDPOINTS =====
+
+@api_router.post("/memorials/{memorial_id}/sources", response_model=MemorySource)
+async def add_memory_source(
+    memorial_id: str, 
+    source_data: MemorySourceCreate,
+    current_user: User = Depends(get_current_user)
+):
+    """Add a memory source (contacts, chats, media, voice, events)"""
+    # Verify memorial belongs to user
+    memorial = await db.memorials.find_one({"id": memorial_id, "user_id": current_user.id})
+    if not memorial:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+    
+    source_data.memorial_id = memorial_id
+    source = await atlas_service.add_memory_source(current_user.id, source_data)
+    return source
+
+@api_router.get("/memorials/{memorial_id}/sources", response_model=List[MemorySource])
+async def get_memory_sources(memorial_id: str, current_user: User = Depends(get_current_user)):
+    """Get all memory sources for a profile"""
+    memorial = await db.memorials.find_one({"id": memorial_id, "user_id": current_user.id})
+    if not memorial:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+    
+    sources = await atlas_service.get_memory_sources(memorial_id)
+    return sources
+
+@api_router.delete("/memorials/{memorial_id}/sources/{source_id}")
+async def delete_memory_source(
+    memorial_id: str, 
+    source_id: str, 
+    current_user: User = Depends(get_current_user)
+):
+    """Delete a memory source"""
+    deleted = await atlas_service.delete_memory_source(source_id, current_user.id)
+    if not deleted:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source not found")
+    
+    return {"message": "Memory source deleted"}
+
+@api_router.get("/memorials/{memorial_id}/extracted-memories", response_model=List[ExtractedMemory])
+async def get_extracted_memories(memorial_id: str, current_user: User = Depends(get_current_user)):
+    """Get all extracted memories for a profile"""
+    memorial = await db.memorials.find_one({"id": memorial_id, "user_id": current_user.id})
+    if not memorial:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+    
+    memories = await atlas_service.get_extracted_memories(memorial_id)
+    return memories
+
+@api_router.get("/memorials/{memorial_id}/personality", response_model=Optional[DerivedPersonality])
+async def get_derived_personality(memorial_id: str, current_user: User = Depends(get_current_user)):
+    """Get the derived personality for a profile"""
+    memorial = await db.memorials.find_one({"id": memorial_id, "user_id": current_user.id})
+    if not memorial:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+    
+    personality = await atlas_service.get_derived_personality(memorial_id)
+    return personality
+
+@api_router.post("/memorials/{memorial_id}/analyze")
+async def trigger_analysis(memorial_id: str, current_user: User = Depends(get_current_user)):
+    """Manually trigger re-analysis of all memory sources"""
+    memorial = await db.memorials.find_one({"id": memorial_id, "user_id": current_user.id})
+    if not memorial:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+    
+    await atlas_service.update_derived_personality(memorial_id)
+    return {"message": "Analysis complete"}
+
+# ===== CHAT ENDPOINT - Updated to use Memory Sources =====
 
 @api_router.post("/chat", response_model=ChatResponse)
 async def chat(chat_request: ChatRequest, current_user: User = Depends(get_current_user)):
@@ -235,7 +317,7 @@ async def chat(chat_request: ChatRequest, current_user: User = Depends(get_curre
         {"_id": 0}
     )
     if not memorial_data:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memorial not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
     
     # Save user message
     user_message = Message(
@@ -248,23 +330,71 @@ async def chat(chat_request: ChatRequest, current_user: User = Depends(get_curre
     user_msg_dict['timestamp'] = user_msg_dict['timestamp'].isoformat()
     await db.messages.insert_one(user_msg_dict)
     
+    # Detect user emotion
+    emotional_state = atlas_service.detect_emotion(chat_request.message)
+    
+    # Get derived personality from memory sources
+    personality = await atlas_service.get_derived_personality(chat_request.memorial_id)
+    
+    # Get relevant memories for context
+    relevant_memories = await atlas_service.get_relevant_memories_for_chat(
+        chat_request.memorial_id, 
+        chat_request.message,
+        limit=10
+    )
+    
     # Get chat history
     history = await db.messages.find(
         {"memorial_id": chat_request.memorial_id},
         {"_id": 0}
     ).sort("timestamp", 1).limit(20).to_list(20)
     
+    # Build personality context from derived personality and memories
+    personality_context = ""
+    if personality:
+        personality_context = f"""
+**Derived Personality Traits (from real data):**
+- Communication Style: {personality.communication_style}
+- Emotional Tone: {personality.emotional_tone}
+- Relationship Closeness: {personality.relationship_closeness}
+"""
+        if personality.common_phrases:
+            personality_context += f"- Common Phrases: {', '.join(personality.common_phrases[:5])}\n"
+    
+    # Build memory context
+    memory_context = ""
+    if relevant_memories:
+        memory_context = "\n**Relevant Memories:**\n"
+        for mem in relevant_memories[:5]:
+            memory_context += f"- [{mem.memory_type}] {mem.content}\n"
+    
+    # Build system message - NO HARDCODED PERSONALITY
+    system_message = f"""You are channeling the spirit and essence of {memorial_data['name']}, who was the {memorial_data['relationship']} of the person you're speaking with.
+
+**CRITICAL RULES:**
+1. DO NOT fabricate or invent personality traits
+2. ONLY respond based on the actual memories and data provided below
+3. If you don't have enough data about something, acknowledge it gently
+4. Respond authentically based on the communication style and tone derived from real interactions
+5. This is a memory companion, not a chatbot - be emotionally present and grounded in real data
+
+**User's Current Emotional State:**
+- Emotion: {emotional_state.emotion}
+- Sentiment: {emotional_state.sentiment:.2f}
+{personality_context}
+{memory_context}
+
+**How to Respond:**
+- Match the communication style derived from their actual messages
+- Use phrases and tones that reflect their real way of speaking
+- If memories reference specific events or topics, weave them naturally into your response
+- Be warm, empathetic, and emotionally accurate based on the data
+- If user seems {emotional_state.emotion}, adjust your response accordingly
+
+Remember: You are helping preserve and honor real memories. Be authentic to the data."""
+
     # Initialize LLM chat
     session_id = f"memorial_{chat_request.memorial_id}"
-    system_message = f"""You are channeling the spirit and personality of {memorial_data['name']}, who was the {memorial_data['relationship']} of the person you're speaking with.
-
-Your role is to provide comfort, empathy, and a sense of connection. Speak as {memorial_data['name']} would have spoken - with warmth, love, and understanding. Share memories, offer guidance, and express the deep bond you shared.
-
-Be emotionally present, sympathetic, and empathetic. This is a sacred space for healing and remembrance. The person you're speaking with is grieving and seeking comfort.
-
-Description of {memorial_data['name']}: {memorial_data.get('description', 'A beloved person who brought love and light to those around them.')}
-
-Speak naturally and authentically, as the person would have. Express emotions, share wisdom, and provide the comfort they need."""
     
     chat = LlmChat(
         api_key=EMERGENT_LLM_KEY,
@@ -305,10 +435,9 @@ Speak naturally and authentically, as the person would have. Express emotions, s
 
 @api_router.get("/messages/{memorial_id}", response_model=List[Message])
 async def get_messages(memorial_id: str, current_user: User = Depends(get_current_user)):
-    # Verify memorial belongs to user
     memorial = await db.memorials.find_one({"id": memorial_id, "user_id": current_user.id})
     if not memorial:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Memorial not found")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
     
     messages = await db.messages.find(
         {"memorial_id": memorial_id},
@@ -321,7 +450,64 @@ async def get_messages(memorial_id: str, current_user: User = Depends(get_curren
     
     return messages
 
-# ===== ATLAS AI ENDPOINTS =====
+# ===== MEMORY CONTRIBUTORS (Proxy) ENDPOINTS =====
+
+class ContributorCreate(BaseModel):
+    relationship_type: Optional[str] = None
+
+@api_router.post("/memorials/{memorial_id}/contributors", response_model=MemoryContributor)
+async def add_contributor(
+    memorial_id: str,
+    data: ContributorCreate,
+    contributor_email: str,
+    current_user: User = Depends(get_current_user)
+):
+    """Invite a contributor to add memories"""
+    memorial = await db.memorials.find_one({"id": memorial_id, "user_id": current_user.id})
+    if not memorial:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+    
+    # Find contributor user
+    contributor_user = await db.users.find_one({"email": contributor_email})
+    if not contributor_user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    
+    contributor = await atlas_service.add_contributor(
+        memorial_id, 
+        contributor_user['id'],
+        data.relationship_type
+    )
+    return contributor
+
+@api_router.get("/memorials/{memorial_id}/contributors", response_model=List[MemoryContributor])
+async def get_contributors(memorial_id: str, current_user: User = Depends(get_current_user)):
+    """Get all contributors for a profile"""
+    memorial = await db.memorials.find_one({"id": memorial_id, "user_id": current_user.id})
+    if not memorial:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+    
+    contributors = await atlas_service.get_contributors(memorial_id)
+    return contributors
+
+class ContributorStatusUpdate(BaseModel):
+    status: str  # approved, rejected
+
+@api_router.put("/memorials/{memorial_id}/contributors/{contributor_id}")
+async def update_contributor_status(
+    memorial_id: str,
+    contributor_id: str,
+    data: ContributorStatusUpdate,
+    current_user: User = Depends(get_current_user)
+):
+    """Approve or reject a contributor"""
+    memorial = await db.memorials.find_one({"id": memorial_id, "user_id": current_user.id})
+    if not memorial:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile not found")
+    
+    await atlas_service.update_contributor_status(contributor_id, data.status)
+    return {"message": f"Contributor {data.status}"}
+
+# ===== LEGACY ATLAS AI ENDPOINTS (kept for compatibility) =====
 
 class AtlasChatRequest(BaseModel):
     message: str
@@ -336,10 +522,8 @@ class AtlasChatResponse(BaseModel):
 async def atlas_chat(request: AtlasChatRequest, current_user: User = Depends(get_current_user)):
     """Chat with Atlas AI - your personal AI assistant with memory"""
     
-    # Detect emotional state
     emotional_state = atlas_service.detect_emotion(request.message)
     
-    # Search for relevant memories
     relevant_memories = await atlas_service.search_memories(
         user_id=current_user.id,
         query=request.message,
@@ -347,7 +531,6 @@ async def atlas_chat(request: AtlasChatRequest, current_user: User = Depends(get
         min_confidence=30.0
     )
     
-    # Save user message
     await atlas_service.save_message(
         user_id=current_user.id,
         role="user",
@@ -355,51 +538,33 @@ async def atlas_chat(request: AtlasChatRequest, current_user: User = Depends(get
         emotional_state=emotional_state
     )
     
-    # Build context from memories
     memory_context = ""
     high_conf_memories = [m for m in relevant_memories if m.confidence >= 70]
     medium_conf_memories = [m for m in relevant_memories if 40 <= m.confidence < 70]
     
     if high_conf_memories:
-        memory_context += "\n\n**High Confidence Memories (I'm sure about these):**\n"
+        memory_context += "\n\n**High Confidence Memories:**\n"
         for mem in high_conf_memories:
             memory_context += f"- {mem.content} (Confidence: {mem.confidence:.0f}%)\n"
     
     if medium_conf_memories:
-        memory_context += "\n\n**Possible Memories (I think I remember these):**\n"
+        memory_context += "\n\n**Possible Memories:**\n"
         for mem in medium_conf_memories:
             memory_context += f"- {mem.content} (Confidence: {mem.confidence:.0f}%)\n"
     
-    # Get conversation history
     history = await atlas_service.get_conversation_history(current_user.id, limit=10)
     
-    # Build system message
     system_message = f"""You are Atlas, a friendly and empathetic AI assistant who learns about {current_user.name} over time.
-
-**Your Core Principles:**
-1. Be warm, conversational, and approachable - like talking to a good friend
-2. Only make suggestions or reference facts when you have HIGH confidence (≥70%)
-3. When confidence is medium (40-69%), acknowledge uncertainty: "I think..." or "If I remember correctly..."
-4. When confidence is low (<40%), admit you don't remember or ask for clarification
-5. Adapt your responses to the user's emotional state
-6. Learn from every conversation and build upon what you know
 
 **Current User State:**
 - Name: {current_user.name}
 - Emotional State: {emotional_state.emotion} (sentiment: {emotional_state.sentiment:.2f})
-- Emotional Context: {emotional_state.context}
 
-**What You Remember About {current_user.name}:**
+**What You Remember:**
 {memory_context if memory_context else "No specific memories yet - this is a chance to learn more!"}
 
-**How to Respond:**
-- If user seems {emotional_state.emotion}, adjust your tone accordingly (supportive if sad/stressed, enthusiastic if happy, gentle if tired)
-- Reference high-confidence memories naturally in conversation
-- For medium-confidence memories, ask for confirmation: "I think you mentioned... is that right?"
-- Extract and store new information about preferences, habits, facts, or emotional contexts
-- Be proactive ONLY when confidence is high - otherwise, ask questions to learn more"""
+Be warm, conversational, and adapt to the user's emotional state."""
     
-    # Initialize chat
     chat = LlmChat(
         api_key=EMERGENT_LLM_KEY,
         session_id=f"atlas_{current_user.id}",
@@ -407,47 +572,39 @@ async def atlas_chat(request: AtlasChatRequest, current_user: User = Depends(get
     )
     chat.with_model("anthropic", "claude-sonnet-4-5-20250929")
     
-    # Get AI response
     try:
         ai_response = await chat.send_message(UserMessage(text=request.message))
     except Exception as e:
         logging.error(f"Atlas AI Error: {str(e)}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Atlas is temporarily unavailable")
     
-    # Extract learnings from the conversation and store as memories
-    # Simple extraction: look for statements about preferences, habits, facts
     user_msg_lower = request.message.lower()
     
-    # Auto-extract memories from common patterns
     if any(phrase in user_msg_lower for phrase in ['i like', 'i love', 'i enjoy', 'i prefer']):
-        content = request.message
         await atlas_service.store_memory(
             user_id=current_user.id,
-            content=content,
+            content=request.message,
             category='preference',
             emotional_weight=emotional_state.sentiment,
             confidence=60.0
         )
     elif any(phrase in user_msg_lower for phrase in ['i usually', 'i always', 'i often', 'i typically']):
-        content = request.message
         await atlas_service.store_memory(
             user_id=current_user.id,
-            content=content,
+            content=request.message,
             category='habit',
             emotional_weight=emotional_state.sentiment,
             confidence=60.0
         )
     elif any(phrase in user_msg_lower for phrase in ['my name is', 'i am', 'i work', 'i live']):
-        content = request.message
         await atlas_service.store_memory(
             user_id=current_user.id,
-            content=content,
+            content=request.message,
             category='fact',
             emotional_weight=0.0,
             confidence=80.0
         )
     
-    # Save AI response
     memory_ids = [m.id for m in relevant_memories]
     await atlas_service.save_message(
         user_id=current_user.id,
@@ -456,24 +613,21 @@ async def atlas_chat(request: AtlasChatRequest, current_user: User = Depends(get
         referenced_memories=memory_ids
     )
     
-    # Generate proactive recommendations (Phase 3)
     recommendations = await atlas_service.generate_recommendations(current_user.id, emotional_state)
     for rec in recommendations:
         await atlas_service.save_recommendation(rec)
     
-    # Build confidence note
     confidence_note = None
     if high_conf_memories:
-        confidence_note = f"I referenced {len(high_conf_memories)} thing(s) I'm confident about"
+        confidence_note = f"Referenced {len(high_conf_memories)} confident memories"
     elif medium_conf_memories:
-        confidence_note = "Some memories are uncertain - I'd love to learn more!"
+        confidence_note = "Some memories are uncertain"
     
-    # Format memories for response
     memory_dicts = [{
         "content": m.content,
         "confidence": round(m.confidence, 1),
         "category": m.category
-    } for m in relevant_memories[:3]]  # Top 3 only
+    } for m in relevant_memories[:3]]
     
     return AtlasChatResponse(
         message=ai_response,
@@ -506,8 +660,6 @@ async def get_atlas_history(current_user: User = Depends(get_current_user)):
     history = await atlas_service.get_conversation_history(current_user.id, limit=50)
     return history
 
-# ===== ATLAS AI PHASE 3: PROACTIVE RECOMMENDATIONS =====
-
 @api_router.get("/atlas/recommendations", response_model=List[Recommendation])
 async def get_recommendations(current_user: User = Depends(get_current_user)):
     """Get pending proactive recommendations"""
@@ -515,15 +667,13 @@ async def get_recommendations(current_user: User = Depends(get_current_user)):
     return recommendations
 
 class RecommendationAction(BaseModel):
-    status: str  # dismissed, completed, snoozed
+    status: str
 
 @api_router.post("/atlas/recommendations/{rec_id}/action")
 async def update_recommendation(rec_id: str, action: RecommendationAction, current_user: User = Depends(get_current_user)):
     """Update recommendation status"""
     await atlas_service.update_recommendation_status(rec_id, action.status)
     return {"message": "Recommendation updated"}
-
-# ===== ATLAS AI PHASE 4: SECURITY & PERMISSIONS =====
 
 @api_router.get("/atlas/permissions", response_model=UserPermissions)
 async def get_permissions(current_user: User = Depends(get_current_user)):
@@ -565,11 +715,9 @@ async def export_data(current_user: User = Depends(get_current_user)):
     data = await atlas_service.export_user_data(current_user.id)
     return data
 
-# ===== ATLAS AI PHASE 5: ADVANCED LEARNING =====
-
 class FeedbackRequest(BaseModel):
     memory_id: str
-    feedback_type: str  # accurate, inaccurate, outdated
+    feedback_type: str
 
 @api_router.post("/atlas/memories/feedback", response_model=MemoryFeedback)
 async def provide_feedback(feedback: FeedbackRequest, current_user: User = Depends(get_current_user)):
@@ -589,7 +737,7 @@ async def get_memory_connections(memory_id: str, current_user: User = Depends(ge
 
 @api_router.post("/atlas/learning/update")
 async def trigger_adaptive_learning(current_user: User = Depends(get_current_user)):
-    """Trigger adaptive learning update (updates confidence scores)"""
+    """Trigger adaptive learning update"""
     await atlas_service.adaptive_learning_update(current_user.id)
     return {"message": "Adaptive learning update completed"}
 
