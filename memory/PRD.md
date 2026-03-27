@@ -1,23 +1,12 @@
-# ATLAS AI - Product Requirements Document
+# ATLAS AI - Memory Engine
 
 ## Project Overview
-ATLAS AI is a personalized AI chatbot application that allows users to create chatbot profiles for people they know. Users can upload a photo, describe the person's personality, and chat with an AI that responds in that person's style.
+ATLAS AI is a memory-driven AI companion that creates authentic personas based on real data. Users upload memory sources (chats, events, photos, voice notes) and the system automatically derives personality traits from this data - no manual personality descriptions needed.
 
-## User Story
-As a user, I want to create AI personas of people I know (friends, family, etc.) so that I can have meaningful conversations that feel authentic to that person's personality.
-
-## Branding
-- **App Name:** ATLAS AI
-- **Logo:** `/frontend/public/logos/atlas-logo.png` (main), `/frontend/public/logos/atlas-icon.png` (icon)
-- **Color Palette:**
-  - Primary: `#5FAF9F`
-  - Accent: `#79C6B6`
-  - Dark Accent: `#1F5A4E`
-  - Light Background: `#F4FBF9`
-  - Text Dark: `#0F2E29`
-- **Gradient:** `linear-gradient(135deg, #79C6B6 0%, #5FAF9F 50%, #1F5A4E 100%)`
-- **Font:** Inter (body), Poppins (headings)
-- **Effects:** Glassmorphism panels with backdrop blur
+## Core Philosophy
+- **NO hardcoded personality traits** - Everything derived from real data
+- **Memory companion, not chatbot** - Grounded in actual memories
+- **Emotionally accurate** - Responses based on real interactions
 
 ## Tech Stack
 - **Frontend:** React, Tailwind CSS, Shadcn/UI, Framer Motion
@@ -26,45 +15,16 @@ As a user, I want to create AI personas of people I know (friends, family, etc.)
 - **Authentication:** JWT
 - **AI:** Claude Sonnet 4.5 (via Emergent LLM Key)
 
-## Core Features (MVP)
-
-### ✅ Implemented
-
-#### 1. User Authentication
-- User signup with name, email, password
-- User login with email, password
-- JWT-based session management
-- Logout functionality
-
-#### 2. Profile Management
-- Create profiles with photo, name, relationship, personality description
-- View list of created profiles
-- Delete profiles
-- Profile cards with photo and info
-
-#### 3. Chat Interface
-- Per-profile chat functionality
-- AI responds based on profile personality
-- Chat history saved per profile
-- Real-time message sending
-
-#### 4. ATLAS AI Branding (Dec 2025)
-- ATLAS logo on landing page, auth pages, dashboard header, chat interface
-- Green gradient color scheme throughout
-- Glassmorphism effects on cards and panels
-- Modern UI with rounded corners and soft shadows
-- ATLAS icon for chat navigation (replacing back arrow)
-- Favicon updated
-
 ## Database Schema
 
 ### Users Collection
 ```json
 {
   "_id": "ObjectId",
+  "id": "uuid",
   "name": "string",
   "email": "string",
-  "hashed_password": "string"
+  "password": "hashed_string"
 }
 ```
 
@@ -72,85 +32,202 @@ As a user, I want to create AI personas of people I know (friends, family, etc.)
 ```json
 {
   "_id": "ObjectId",
-  "user_id": "ObjectId",
+  "id": "uuid",
+  "user_id": "uuid",
   "name": "string",
   "relationship": "string",
-  "description": "string",
   "photo_base64": "string"
+  // NOTE: description field REMOVED - personality derived from memory sources
 }
 ```
 
-### Messages Collection
+### Memory Sources Collection (NEW)
 ```json
 {
   "_id": "ObjectId",
-  "memorial_id": "ObjectId",
-  "user_id": "ObjectId",
-  "role": "user|assistant",
+  "id": "uuid",
+  "user_id": "uuid",
+  "memorial_id": "uuid",
+  "source_type": "contacts|chats|media|voice|events",
+  "title": "string",
+  "content": "string|null",
+  "file_data": "base64|null",
+  "file_type": "mime_type|null",
+  "metadata": "object",
+  "created_at": "datetime",
+  "updated_at": "datetime"
+}
+```
+
+### Extracted Memories Collection (NEW)
+```json
+{
+  "_id": "ObjectId",
+  "id": "uuid",
+  "user_id": "uuid",
+  "memorial_id": "uuid",
+  "source_id": "uuid",
   "content": "string",
-  "timestamp": "datetime"
+  "memory_type": "phrase|tone|emotion|fact|event",
+  "emotional_tag": "string|null",
+  "confidence": "float",
+  "embedding": "float[]",
+  "created_at": "datetime"
+}
+```
+
+### Derived Personalities Collection (NEW)
+```json
+{
+  "_id": "ObjectId",
+  "memorial_id": "uuid",
+  "communication_style": "formal|casual|humorous|emotional|neutral",
+  "common_phrases": ["string"],
+  "emotional_tone": "warm|reserved|energetic|caring|nostalgic",
+  "topics_of_interest": ["string"],
+  "relationship_closeness": "close|moderate|building",
+  "last_updated": "datetime"
+}
+```
+
+### Memory Contributors Collection (NEW)
+```json
+{
+  "_id": "ObjectId",
+  "id": "uuid",
+  "memorial_id": "uuid",
+  "contributor_user_id": "uuid",
+  "relationship_type": "string|null",
+  "status": "pending|approved|rejected",
+  "created_at": "datetime"
 }
 ```
 
 ## API Endpoints
-- `POST /api/auth/signup` - User registration
-- `POST /api/auth/login` - User login
+
+### Authentication
+- `POST /api/auth/signup` - Register new user
+- `POST /api/auth/login` - Login user
 - `GET /api/auth/me` - Get current user
+
+### Profiles (Memorials)
 - `GET /api/memorials` - List user's profiles
-- `POST /api/memorials` - Create profile
+- `POST /api/memorials` - Create profile (name, relationship, photo only)
 - `GET /api/memorials/{id}` - Get profile
-- `DELETE /api/memorials/{id}` - Delete profile
-- `GET /api/messages/{memorial_id}` - Get chat history
-- `POST /api/chat` - Send message and get AI response
+- `DELETE /api/memorials/{id}` - Delete profile (cascades)
+
+### Memory Sources (NEW)
+- `GET /api/memorials/{id}/sources` - Get all memory sources
+- `POST /api/memorials/{id}/sources` - Add memory source
+- `DELETE /api/memorials/{id}/sources/{sourceId}` - Delete source
+
+### Personality & Memories (NEW)
+- `GET /api/memorials/{id}/personality` - Get derived personality
+- `GET /api/memorials/{id}/extracted-memories` - Get extracted memories
+- `POST /api/memorials/{id}/analyze` - Trigger re-analysis
+
+### Contributors (NEW)
+- `GET /api/memorials/{id}/contributors` - List contributors
+- `POST /api/memorials/{id}/contributors` - Add contributor
+- `PUT /api/memorials/{id}/contributors/{cId}` - Update status
+
+### Chat
+- `GET /api/messages/{id}` - Get chat history
+- `POST /api/chat` - Send message (uses memory-based personality)
 
 ## File Structure
 ```
 /app/
 ├── backend/
-│   ├── server.py         # FastAPI server
+│   ├── server.py           # FastAPI server with new endpoints
+│   ├── atlas_ai.py         # Memory Sources system
 │   ├── requirements.txt
 │   └── .env
 ├── frontend/
-│   ├── public/
-│   │   └── logos/        # ATLAS logos
+│   ├── public/logos/       # ATLAS logos
 │   ├── src/
 │   │   ├── pages/
 │   │   │   ├── Landing.js
 │   │   │   ├── Auth.js
 │   │   │   ├── Dashboard.js
-│   │   │   └── Chat.js
+│   │   │   ├── Chat.js
+│   │   │   └── MemorySources.js  # NEW
 │   │   ├── components/ui/
-│   │   └── index.css     # Global styles with ATLAS colors
+│   │   └── index.css
 │   └── tailwind.config.js
 └── memory/
     └── PRD.md
 ```
 
+## Features
+
+### ✅ Implemented (Dec 2025)
+
+#### Core Features
+- User authentication (signup/login/logout)
+- Profile creation (name, relationship, photo)
+- Profile management (list, view, delete)
+- Chat with AI persona
+
+#### Memory Sources System (NEW)
+- Add memory sources (5 types):
+  - **Contacts** - Contact info and relationships
+  - **Chats/Messages** - Paste conversations
+  - **Photos/Videos** - Upload media files
+  - **Voice Notes** - Upload audio recordings
+  - **Important Events** - Manual event entries
+- View all sources per profile
+- Delete individual sources
+
+#### Personality Derivation (NEW)
+- Auto-analyze text content for:
+  - Communication style (formal/casual/humorous)
+  - Emotional tone (warm/caring/nostalgic)
+  - Common phrases
+  - Relationship closeness
+- NLP-based emotion detection
+- Semantic search for relevant memories
+
+#### Memory-Based Chat (NEW)
+- Chat uses DerivedPersonality traits
+- Retrieves relevant ExtractedMemories
+- Detects user emotion in real-time
+- Responses grounded in real data
+
+### Memory by Proxy (Partial)
+- Database structure for contributors
+- API endpoints for managing contributors
+- UI for inviting contributors (TODO)
+
 ## Changelog
 
-### December 2025
-- **ATLAS AI Rebranding Complete**
-  - Updated app name from "Memorial Chatbot" to "ATLAS AI"
-  - Added ATLAS logo throughout app (landing, auth, dashboard, chat)
-  - Implemented green gradient color scheme (#79C6B6 → #5FAF9F → #1F5A4E)
-  - Added glassmorphism effects to cards and panels
-  - Updated button styles with gradient
-  - Changed chat back button from arrow to ATLAS icon
-  - Updated favicon and page title
+### March 2025 - Memory Sources Update
+- **REMOVED** Personality Description field from profiles
+- **ADDED** Memory Sources system with 5 source types
+- **ADDED** MemorySources page (`/memories/:memorialId`)
+- **ADDED** Auto-derived personality from real data
+- **UPDATED** Chat to use memory-based personality
+- **ADDED** Memory Contributors backend (proxy feature)
+
+### December 2025 - ATLAS AI Branding
+- Updated app name to ATLAS AI
+- Added ATLAS logo throughout
+- Implemented green gradient color scheme
+- Added glassmorphism effects
 
 ## Future Tasks (Backlog)
 
 ### P1 - High Priority
-- Edit profile functionality
-- Profile selection screen enhancement
-- Advanced personality prompts
+- Memory Contributors UI (invite friends/family)
+- Enhanced media analysis (photo descriptions)
+- Voice note transcription and analysis
 
 ### P2 - Medium Priority
 - Dark mode toggle
-- Real-time typing indicator
-- Voice messages
+- Export memories
+- Batch upload for sources
 
 ### P3 - Low Priority
-- Share conversations
-- Export chat history
-- Multiple chat sessions per profile
+- Real-time typing indicator
+- Share profiles feature
+- Mobile app version
