@@ -179,6 +179,42 @@ async def login(credentials: UserLogin):
 async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
+# Forgot Password models
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    new_password: str
+
+@api_router.post("/auth/forgot-password")
+async def forgot_password(request: ForgotPasswordRequest):
+    """Check if email exists and allow password reset"""
+    user_data = await db.users.find_one({"email": request.email}, {"_id": 0})
+    if not user_data:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Email not found")
+    
+    return {"message": "Email verified", "email": request.email}
+
+@api_router.post("/auth/reset-password")
+async def reset_password(request: ResetPasswordRequest):
+    """Reset password for a user"""
+    if len(request.new_password) < 6:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Password must be at least 6 characters")
+    
+    user_data = await db.users.find_one({"email": request.email})
+    if not user_data:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Email not found")
+    
+    # Update password
+    new_hashed_password = hash_password(request.new_password)
+    await db.users.update_one(
+        {"email": request.email},
+        {"$set": {"password": new_hashed_password}}
+    )
+    
+    return {"message": "Password reset successfully"}
+
 # ===== MEMORIAL/PROFILE ENDPOINTS =====
 
 @api_router.post("/memorials", response_model=Memorial)
