@@ -106,53 +106,101 @@ function Dashboard() {
     }
 
     setUploading(true);
+    let memorialId = null;
+    
     try {
+      // Step 1: Create the profile
       const photo_base64 = formData.photo.split(',')[1];
+      console.log('Creating profile...');
       const memorialRes = await axios.post(`${API}/memorials`, {
         name: formData.name,
         relationship: formData.relationship,
         photo_base64
-      });
+      }, { timeout: 60000 });
       
-      const memorialId = memorialRes.data.id;
+      memorialId = memorialRes.data.id;
+      console.log('Profile created:', memorialId);
 
-      // Add text sources
+      // Step 2: Add text sources
       if (formData.contacts.trim()) {
+        console.log('Adding contacts source...');
         await axios.post(`${API}/memorials/${memorialId}/sources`, {
           memorial_id: memorialId, source_type: 'contacts', title: 'Contacts', content: formData.contacts, metadata: {}
-        });
+        }, { timeout: 60000 });
       }
+      
       if (formData.chats.trim()) {
+        console.log('Adding chats source...');
         await axios.post(`${API}/memorials/${memorialId}/sources`, {
           memorial_id: memorialId, source_type: 'chats', title: 'Chats/Messages', content: formData.chats, metadata: {}
-        });
+        }, { timeout: 60000 });
       }
+      
       if (formData.events.trim()) {
+        console.log('Adding events source...');
         await axios.post(`${API}/memorials/${memorialId}/sources`, {
           memorial_id: memorialId, source_type: 'events', title: 'Important Events', content: formData.events, metadata: {}
-        });
+        }, { timeout: 60000 });
       }
 
-      // Add media files
-      for (const file of formData.mediaFiles) {
+      // Step 3: Add media files (with size check)
+      for (let i = 0; i < formData.mediaFiles.length; i++) {
+        const file = formData.mediaFiles[i];
+        const fileSize = file.data.length * 0.75; // Approximate size in bytes
+        console.log(`Adding media file ${i + 1}/${formData.mediaFiles.length}: ${file.name} (${Math.round(fileSize / 1024)}KB)`);
+        
+        if (fileSize > 15 * 1024 * 1024) { // 15MB limit
+          alert(`File "${file.name}" is too large (${Math.round(fileSize / 1024 / 1024)}MB). Maximum size is 15MB. Skipping...`);
+          continue;
+        }
+        
         await axios.post(`${API}/memorials/${memorialId}/sources`, {
           memorial_id: memorialId, source_type: 'media', title: file.name, file_data: file.data.split(',')[1], file_type: file.type, metadata: {}
-        });
+        }, { timeout: 120000 }); // 2 min timeout for large files
       }
 
-      // Add voice files
-      for (const file of formData.voiceFiles) {
+      // Step 4: Add voice files (with size check)
+      for (let i = 0; i < formData.voiceFiles.length; i++) {
+        const file = formData.voiceFiles[i];
+        const fileSize = file.data.length * 0.75;
+        console.log(`Adding voice file ${i + 1}/${formData.voiceFiles.length}: ${file.name} (${Math.round(fileSize / 1024)}KB)`);
+        
+        if (fileSize > 15 * 1024 * 1024) { // 15MB limit
+          alert(`File "${file.name}" is too large (${Math.round(fileSize / 1024 / 1024)}MB). Maximum size is 15MB. Skipping...`);
+          continue;
+        }
+        
         await axios.post(`${API}/memorials/${memorialId}/sources`, {
           memorial_id: memorialId, source_type: 'voice', title: file.name, file_data: file.data.split(',')[1], file_type: file.type, metadata: {}
-        });
+        }, { timeout: 120000 }); // 2 min timeout for large files
       }
 
+      console.log('Profile creation complete!');
       setShowDialog(false);
       resetForm();
       fetchMemorials();
     } catch (error) {
       console.error('Error creating profile:', error);
-      alert('Failed to create profile');
+      console.error('Error response:', error.response?.data);
+      
+      let errorMsg = 'Unknown error';
+      if (error.code === 'ECONNABORTED') {
+        errorMsg = 'Request timed out. Please try with smaller files.';
+      } else if (error.response?.data?.detail) {
+        errorMsg = error.response.data.detail;
+      } else if (error.message) {
+        errorMsg = error.message;
+      }
+      
+      // If memorial was created but sources failed, still navigate to it
+      if (memorialId) {
+        alert(`Profile created but some memory sources failed to upload: ${errorMsg}\n\nYou can add more sources from the Manage Memories page.`);
+        setShowDialog(false);
+        resetForm();
+        fetchMemorials();
+      } else {
+        alert(`Failed to create profile: ${errorMsg}`);
+      }
     } finally {
       setUploading(false);
     }
